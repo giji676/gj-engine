@@ -294,6 +294,7 @@ void Engine::loadAssets() {
 	std::chrono::time_point<Clock> m_beg = Clock::now();
 
     assets.loadModels({
+        {"gltf_cube", "assets/gltf/gltf/cube/Cube.gltf", false},
         {"backpack", "assets/backpack/backpack.obj", true},
         {"car", "assets/car/car.obj", false},
         {"ar", "assets/ar/AssaultRifle_01.obj", false},

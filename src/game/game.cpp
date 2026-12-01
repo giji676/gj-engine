@@ -76,17 +76,29 @@ void Game::init() {
     scene.registerSystem(std::make_unique<SpinSystem>());
     scene.registerSystem(std::make_unique<GravitySystem>());
 
+    {
+        Entity e = scene.create();
+        Transform& t = scene.get<Transform>(e);
+        t.position.y = 2.f;
+        t.scale = {0.001f, 0.001f, 0.001f};
+        Object& o = scene.add<Object>(e);
+        o.model = &engine.assets.getModel("car");
+        o.name = "ECS ENTITY";
+        o.debug = true;
+        scene.addTag(e, scene.tagRegistry.intern("spin"));
+        Gravity& gravity = scene.add<Gravity>(e);
+        gravity.acceleration = {0.f, -0.2f, 0.f};
+    }
+
     Entity e = scene.create();
     Transform& t = scene.get<Transform>(e);
-    t.position.y = 2.f;
-    t.scale = {0.001f, 0.001f, 0.001f};
+    t.position.y = 0.5f;
+    t.scale = {0.1f, 0.1f, 0.1f};
     Object& o = scene.add<Object>(e);
-    o.model = &engine.assets.getModel("car");
-    o.name = "ECS ENTITY";
+    o.model = &engine.assets.getModel("gltf_cube");
+    o.name = "gltf cube";
     o.debug = true;
     scene.addTag(e, scene.tagRegistry.intern("spin"));
-    Gravity& gravity = scene.add<Gravity>(e);
-    gravity.acceleration = {0.f, -0.2f, 0.f};
 
     Shader& texturedMatShader = engine.assets.getShader("textured_mat");
     texturedMatShader.use();
