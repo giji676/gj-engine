@@ -3,6 +3,7 @@ main
 main.exe
 *.dll
 *.json
+!CMakePresets.json
 build/
 dist/
 lib/*.a

@@ -43,10 +43,31 @@ For a Windows cross-build, runtime DLLs are copied into `dist/windows/` automati
 
 ## Building
 
+Dependencies are obtained with `./scripts/fetch-deps.sh`. CMake does not
+download anything. Linux and macOS link system SDL2, FreeType, and OpenGL.
+Windows uses the MinGW trees that script installs under `deps/`, and the
+`x86_64-w64-mingw32` toolchain.
+
+Configure and build with a preset (`RelWithDebInfo`):
+
+```bash
+cmake --preset linux
+cmake --build --preset linux            # dist/linux/gj-engine
+
+cmake --preset windows
+cmake --build --preset windows          # dist/windows/gj-engine.exe
+
+cmake --preset macos                    # Darwin only
+cmake --build --preset macos            # dist/macos/gj-engine
+```
+
+The Makefile is a thin wrapper around those presets:
+
 ```bash
 make                         # native (linux/macos) -> dist/<os>/
 make TARGET_OS=windows       # MinGW cross-compile (after fetch-deps)
 make all-targets             # every platform this host can build
+make clean                   # remove the current target's build/ and dist/
 make clean-all               # remove all build/ and dist/ outputs
 ```
 

@@ -29,26 +29,32 @@ void Model::loadModel(std::string path) {
         return;
     }
     directory = path.substr(0, path.find_last_of('/'));
-    processScene(&gjModel->scenes[gjModel->sceneIndex], gjModel);
-    // processNode(&gjModel->root, gjModel);
-}
-
-void Model::processScene(struct gjScene *scene, struct gjModel *model) {
-    for (int i = 0; i < scene->nodeCount; i++) {
-        processNode(&model->nodes[scene->nodeIndices[i]], model);
+    if (gjModel->sceneIndex >= 0 && gjModel->sceneIndex < gjModel->sceneCount) {
+        struct gjScene *scene = &gjModel->scenes[gjModel->sceneIndex];
+        for (int i = 0; i < scene->nodeCount; i++) {
+            processNode(scene->nodeIndices[i], gjModel);
+        }
     }
+    gj_model_free(gjModel);
 }
 
-void Model::processNode(struct gjNode *node, struct gjModel *model) {
+void Model::processNode(int nodeIndex, struct gjModel *model) {
+    if (nodeIndex < 0 || nodeIndex >= model->nodeCount) {
+        return;
+    }
+    struct gjNode *node = &model->nodes[nodeIndex];
     for (int i = 0; i < node->meshCount; i++) {
         int meshIndex = node->meshIndices[i];
+        if (meshIndex < 0 || meshIndex >= model->meshCount) {
+            continue;
+        }
         struct gjMesh *mesh = &model->meshes[meshIndex];
         SubMesh sm = processMesh(mesh, model);
         parts.push_back(sm);
         this->triCount += sm.mesh.triCount;
     }
     for (int i = 0; i < node->childCount; i++) {
-        processNode(&model->nodes[node->childIndices[i]], model);
+        processNode(node->childIndices[i], model);
     }
 }
 
@@ -79,7 +85,6 @@ SubMesh Model::processMesh(struct gjMesh *mesh, struct gjModel *model) {
         vertices.push_back(vertex);
     }
 
-    // TODO: indexCount/indicies invalid
     for (int i = 0; i < mesh->indexCount; i++) {
         indices.push_back(mesh->indices[i]);
     }
@@ -90,52 +95,57 @@ SubMesh Model::processMesh(struct gjMesh *mesh, struct gjModel *model) {
     Texture* specularMap = nullptr;
     Texture* alphaMap = nullptr;
 
-    struct gjMaterial gjMaterial;
-    if (mesh->materialIndex > 0) {
-        gjMaterial = model->materials[mesh->materialIndex];
+    struct gjMaterial fallback = {};
+    fallback.diffuse[0] = 1.f;
+    fallback.diffuse[1] = 1.f;
+    fallback.diffuse[2] = 1.f;
+    fallback.transparency = 1.f;
+    const struct gjMaterial *gjMaterial = &fallback;
+    if (mesh->materialIndex >= 0 && mesh->materialIndex < model->materialCount) {
+        gjMaterial = &model->materials[mesh->materialIndex];
+    }
 
-        if (gjMaterial.diffuseMap[0] != '\0') {
+    if (gjMaterial->diffuseMap[0] != '\0') {
             Texture& dtex = assetManager->enqueImageLoad(
-                    gjMaterial.diffuseMap,
-                    directory + "/" + gjMaterial.diffuseMap,
-                    "diffuseMap"
-                    );
-            diffuseMap = &dtex;
-        }
+            gjMaterial->diffuseMap,
+            directory + "/" + gjMaterial->diffuseMap,
+            "diffuseMap"
+        );
+        diffuseMap = &dtex;
+    }
 
-        if (gjMaterial.specularMap[0] != '\0') {
-            Texture& stex = assetManager->enqueImageLoad(
-                    gjMaterial.specularMap,
-                    directory + "/" + gjMaterial.specularMap,
-                    "specularMap"
-                    );
-            specularMap = &stex;
-        }
+    if (gjMaterial->specularMap[0] != '\0') {
+        Texture& stex = assetManager->enqueImageLoad(
+                gjMaterial->specularMap,
+                directory + "/" + gjMaterial->specularMap,
+                "specularMap"
+                );
+        specularMap = &stex;
+    }
 
-        if (gjMaterial.alphaMap[0] != '\0') {
-            Texture& atex = assetManager->enqueImageLoad(
-                    gjMaterial.alphaMap,
-                    directory + "/" + gjMaterial.alphaMap,
-                    "alphaMap"
-                    );
-            alphaMap = &atex;
-        }
+    if (gjMaterial->alphaMap[0] != '\0') {
+        Texture& atex = assetManager->enqueImageLoad(
+            gjMaterial->alphaMap,
+            directory + "/" + gjMaterial->alphaMap,
+            "alphaMap"
+        );
+        alphaMap = &atex;
     }
 
     diffuseFallback = glm::vec3(
-        gjMaterial.diffuse[0],
-        gjMaterial.diffuse[1],
-        gjMaterial.diffuse[2]
+        gjMaterial->diffuse[0],
+        gjMaterial->diffuse[1],
+        gjMaterial->diffuse[2]
     );
 
     specularFallback = glm::vec3(
-        gjMaterial.specular[0],
-        gjMaterial.specular[1],
-        gjMaterial.specular[2]
+        gjMaterial->specular[0],
+        gjMaterial->specular[1],
+        gjMaterial->specular[2]
     );
 
     // MTL `d` is dissolve/opacity. gj_model stores it as transparency.
-    float opacity = gjMaterial.transparency;
+    float opacity = gjMaterial->transparency;
     if (opacity <= 0.f || opacity > 1.f)
         opacity = 1.f;
 
