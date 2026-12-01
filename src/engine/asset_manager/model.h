@@ -47,7 +47,7 @@ private:
     uint32_t triCount;
 
     void loadModel(std::string path);
+    void processScene(struct gjScene *scene, struct gjModel *model);
     void processNode(struct gjNode *node, struct gjModel *model);
     SubMesh processMesh(struct gjMesh *mesh, struct gjModel *model);
 };
-

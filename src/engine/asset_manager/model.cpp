@@ -29,7 +29,14 @@ void Model::loadModel(std::string path) {
         return;
     }
     directory = path.substr(0, path.find_last_of('/'));
-    processNode(&gjModel->root, gjModel);
+    processScene(&gjModel->scenes[gjModel->sceneIndex], gjModel);
+    // processNode(&gjModel->root, gjModel);
+}
+
+void Model::processScene(struct gjScene *scene, struct gjModel *model) {
+    for (int i = 0; i < scene->nodeCount; i++) {
+        processNode(&model->nodes[scene->nodeIndices[i]], model);
+    }
 }
 
 void Model::processNode(struct gjNode *node, struct gjModel *model) {
@@ -41,7 +48,7 @@ void Model::processNode(struct gjNode *node, struct gjModel *model) {
         this->triCount += sm.mesh.triCount;
     }
     for (int i = 0; i < node->childCount; i++) {
-        processNode(&node->children[i], model);
+        processNode(&model->nodes[node->childIndices[i]], model);
     }
 }
 
@@ -72,6 +79,7 @@ SubMesh Model::processMesh(struct gjMesh *mesh, struct gjModel *model) {
         vertices.push_back(vertex);
     }
 
+    // TODO: indexCount/indicies invalid
     for (int i = 0; i < mesh->indexCount; i++) {
         indices.push_back(mesh->indices[i]);
     }
@@ -82,33 +90,36 @@ SubMesh Model::processMesh(struct gjMesh *mesh, struct gjModel *model) {
     Texture* specularMap = nullptr;
     Texture* alphaMap = nullptr;
 
-    struct gjMaterial gjMaterial = model->materials[mesh->materialIndex];
+    struct gjMaterial gjMaterial;
+    if (mesh->materialIndex > 0) {
+        gjMaterial = model->materials[mesh->materialIndex];
 
-    if (gjMaterial.diffuseMap[0] != '\0') {
+        if (gjMaterial.diffuseMap[0] != '\0') {
             Texture& dtex = assetManager->enqueImageLoad(
-            gjMaterial.diffuseMap,
-            directory + "/" + gjMaterial.diffuseMap,
-            "diffuseMap"
-        );
-        diffuseMap = &dtex;
-    }
+                    gjMaterial.diffuseMap,
+                    directory + "/" + gjMaterial.diffuseMap,
+                    "diffuseMap"
+                    );
+            diffuseMap = &dtex;
+        }
 
-    if (gjMaterial.specularMap[0] != '\0') {
-        Texture& stex = assetManager->enqueImageLoad(
-                gjMaterial.specularMap,
-                directory + "/" + gjMaterial.specularMap,
-                "specularMap"
-                );
-        specularMap = &stex;
-    }
+        if (gjMaterial.specularMap[0] != '\0') {
+            Texture& stex = assetManager->enqueImageLoad(
+                    gjMaterial.specularMap,
+                    directory + "/" + gjMaterial.specularMap,
+                    "specularMap"
+                    );
+            specularMap = &stex;
+        }
 
-    if (gjMaterial.alphaMap[0] != '\0') {
-        Texture& atex = assetManager->enqueImageLoad(
-            gjMaterial.alphaMap,
-            directory + "/" + gjMaterial.alphaMap,
-            "alphaMap"
-        );
-        alphaMap = &atex;
+        if (gjMaterial.alphaMap[0] != '\0') {
+            Texture& atex = assetManager->enqueImageLoad(
+                    gjMaterial.alphaMap,
+                    directory + "/" + gjMaterial.alphaMap,
+                    "alphaMap"
+                    );
+            alphaMap = &atex;
+        }
     }
 
     diffuseFallback = glm::vec3(
