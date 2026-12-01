@@ -93,7 +93,7 @@ void Game::init() {
     Entity e = scene.create();
     Transform& t = scene.get<Transform>(e);
     t.position.y = 0.5f;
-    t.scale = {0.001f, 0.001f, 0.001f};
+    t.scale = {0.1f, 0.1f, 0.1f};
     Object& o = scene.add<Object>(e);
     o.model = &engine.assets.getModel("gltf_cube");
     o.name = "gltf cube";
