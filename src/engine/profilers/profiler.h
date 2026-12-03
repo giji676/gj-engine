@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 struct ProfileSample {
     double currentMs = 0.0;
@@ -25,6 +28,17 @@ public:
     }
 
 private:
+    struct ThreadSamples {
+        std::unordered_map<std::string, ProfileSample> samples;
+    };
+
     std::unordered_map<std::string, ProfileSample> samples_;
+
+    std::vector<std::shared_ptr<ThreadSamples>> threadBuffers_;
+    std::mutex buffersMutex_;
+
+    static thread_local std::unordered_map<const Profiler*,
+        std::shared_ptr<ThreadSamples>> localBuffers_;
+
     void print();
 };

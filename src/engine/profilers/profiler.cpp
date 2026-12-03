@@ -2,8 +2,10 @@
 #include <iostream>
 #include <iomanip>
 #include <iostream>
-#include <vector>
 #include "profiler.h"
+
+thread_local std::unordered_map< const Profiler*,
+    std::shared_ptr<Profiler::ThreadSamples>> Profiler::localBuffers_;
 
 Profiler& Profiler::instance() {
     static Profiler p;
@@ -11,7 +13,16 @@ Profiler& Profiler::instance() {
 }
 
 void Profiler::addSample(const char* name, double ms) {
-    auto& sample = samples_[name];
+    auto it = localBuffers_.find(this);
+    if (it == localBuffers_.end()) {
+        auto buffer = std::make_shared<ThreadSamples>();
+        {
+            std::lock_guard<std::mutex> lock(buffersMutex_);
+            threadBuffers_.push_back(buffer);
+        }
+        it = localBuffers_.emplace(this, std::move(buffer)).first;
+    }
+    auto& sample = it->second->samples[name];
 
     sample.currentMs += ms;
     sample.calls++;
@@ -27,6 +38,20 @@ void Profiler::beginFrame() {
 void Profiler::endFrame() {
     constexpr double alpha = 0.01;
 
+    // Aggregate thread-local samples.
+    for (const auto& buffer : threadBuffers_) {
+        for (auto& [name, local] : buffer->samples) {
+            auto& sample = samples_[name];
+
+            sample.currentMs += local.currentMs;
+            sample.calls += local.calls;
+
+            local.currentMs = 0.0;
+            local.calls = 0;
+        }
+    }
+
+    // Update averages and maximums.
     for (auto& [_, sample] : samples_) {
         sample.maxMs = std::max(sample.maxMs, sample.currentMs);
 
@@ -37,6 +62,7 @@ void Profiler::endFrame() {
                 sample.averageMs * (1.0 - alpha) +
                 sample.currentMs * alpha;
     }
+
     print();
 }
 
