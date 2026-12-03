@@ -12,19 +12,35 @@ Profiler& Profiler::instance() {
     return p;
 }
 
-void Profiler::addSample(const char* name, double ms) {
+void Profiler::addSample(
+    const char* name,
+    double ms,
+    std::chrono::steady_clock::time_point start,
+    std::chrono::steady_clock::time_point end)
+{
     auto it = localBuffers_.find(this);
+
     if (it == localBuffers_.end()) {
         auto buffer = std::make_shared<ThreadSamples>();
+
         {
             std::lock_guard<std::mutex> lock(buffersMutex_);
             threadBuffers_.push_back(buffer);
         }
+
         it = localBuffers_.emplace(this, std::move(buffer)).first;
     }
+
     auto& sample = it->second->samples[name];
 
     sample.currentMs += ms;
+
+    if (sample.calls == 0 || start < sample.firstStart)
+        sample.firstStart = start;
+
+    if (sample.calls == 0 || end > sample.lastEnd)
+        sample.lastEnd = end;
+
     sample.calls++;
 }
 
@@ -34,7 +50,6 @@ void Profiler::beginFrame() {
         sample.calls = 0;
     }
 }
-
 void Profiler::endFrame() {
     constexpr double alpha = 0.01;
 
@@ -46,6 +61,16 @@ void Profiler::endFrame() {
             sample.currentMs += local.currentMs;
             sample.calls += local.calls;
 
+            if (local.calls > 0) {
+                if (sample.calls == local.calls ||
+                    local.firstStart < sample.firstStart)
+                    sample.firstStart = local.firstStart;
+
+                if (sample.calls == local.calls ||
+                    local.lastEnd > sample.lastEnd)
+                    sample.lastEnd = local.lastEnd;
+            }
+
             local.currentMs = 0.0;
             local.calls = 0;
         }
@@ -53,14 +78,23 @@ void Profiler::endFrame() {
 
     // Update averages and maximums.
     for (auto& [_, sample] : samples_) {
-        sample.maxMs = std::max(sample.maxMs, sample.currentMs);
+        if (sample.calls > 0) {
+            sample.elapsedMs =
+                std::chrono::duration<double, std::milli>(
+                    sample.lastEnd - sample.firstStart
+                ).count();
+        } else {
+            sample.elapsedMs = 0.0;
+        }
+
+        sample.maxMs = std::max(sample.maxMs, sample.elapsedMs);
 
         if (sample.averageMs == 0.0)
-            sample.averageMs = sample.currentMs;
+            sample.averageMs = sample.elapsedMs;
         else
             sample.averageMs =
                 sample.averageMs * (1.0 - alpha) +
-                sample.currentMs * alpha;
+                sample.elapsedMs * alpha;
     }
 
     print();
@@ -74,24 +108,28 @@ void Profiler::print() {
         sorted.push_back(&entry);
 
     std::sort(sorted.begin(), sorted.end(),
-            [](const auto* a, const auto* b) {
-            return a->second.averageMs > b->second.averageMs;
-            });
+        [](const auto* a, const auto* b) {
+            return a->second.elapsedMs > b->second.elapsedMs;
+        });
 
     std::cout << "\x1B[2J\x1B[H";
+
     std::cout
-        << "+----------------------------------+----------+----------+----------+--------+\n"
-        << "| Scope                            | Current  | Average  | Max      | Calls  |\n"
-        << "+----------------------------------+----------+----------+----------+--------+\n";
+        << "+----------------------------------+----------+----------+----------+----------+--------+\n"
+        << "| Scope                            | CPU (ms) | Wall (ms)| Average  | Max      | Calls  |\n"
+        << "+----------------------------------+----------+----------+----------+----------+--------+\n";
 
     for (const auto* entry : sorted) {
         const auto& [name, sample] = *entry;
+
         std::cout
             << "| "
             << std::left << std::setw(32) << name
             << " | "
-            << std::right << std::setw(8) << std::fixed
-            << std::setprecision(3) << sample.currentMs
+            << std::right << std::fixed << std::setprecision(3)
+            << std::setw(8) << sample.currentMs
+            << " | "
+            << std::setw(8) << sample.elapsedMs
             << " | "
             << std::setw(8) << sample.averageMs
             << " | "
@@ -102,6 +140,7 @@ void Profiler::print() {
     }
 
     std::cout
-        << "+-----------------------------------+----------+----------+----------+--------+\n";
+        << "+----------------------------------+----------+----------+----------+----------+--------+\n";
+
     std::cout << std::flush;
 }
