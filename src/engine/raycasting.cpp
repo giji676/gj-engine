@@ -1,11 +1,15 @@
 #include <algorithm>
 #include <limits>
+#include <mutex>
+#include <thread>
 
 #include "raycasting.h"
 #include "engine.h"
 #include "engine/asset_manager/model.h"
 #include "engine/profilers/profile_scope.h"
 #include "glm/geometric.hpp"
+
+std::mutex bestHitMutex;
 
 RaycastHit Raycasting::castRay(const Ray& ray) {
     PROFILE_SCOPE("Raycasting::castRay");
@@ -67,6 +71,7 @@ void Raycasting::checkIntersect(
                         object.model->bvh.rootNodeIdx,
                         worldMat);
 
+                    std::lock_guard<std::mutex> lock(bestHitMutex);
                     if (localRay.t < bestHit.distance) {
                         bestHit.distance = localRay.t;
                         bestHit.entity = e;
@@ -79,8 +84,21 @@ void Raycasting::checkIntersect(
     if (!scene.has<Hierarchy>(e))
         return;
 
-    for (const Entity& child : scene.get<Hierarchy>(e).children)
-        checkIntersect(child, ray, bestHit);
+    std::vector<std::thread> threads;
+
+    for (const Entity& child : scene.get<Hierarchy>(e).children) {
+        threads.emplace_back(
+                &Raycasting::checkIntersect,
+                this,
+                child,
+                ray,
+                std::ref(bestHit)
+                );
+    }
+
+    for (auto& thread : threads) {
+        thread.join();
+    }
 }
 
 bool Raycasting::testSphereIntersection(
