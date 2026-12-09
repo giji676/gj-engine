@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <limits>
 #include <mutex>
-#include <thread>
+#include <condition_variable>
 
 #include "raycasting.h"
 #include "engine.h"
@@ -11,22 +11,52 @@
 
 std::mutex bestHitMutex;
 
+struct RaycastPending {
+    std::mutex mutex;
+    std::condition_variable cv;
+    int count = 0;
+    void add() {
+        std::lock_guard<std::mutex> lock(mutex);
+        ++count;
+    }
+    void done() {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (--count == 0)
+            cv.notify_one();
+    }
+    void wait() {
+        std::unique_lock<std::mutex> lock(mutex);
+        cv.wait(lock, [&] { return count == 0; });
+    }
+};
+
+struct MarkDone {
+    RaycastPending& pending;
+    ~MarkDone() { pending.done(); }
+};
+
 RaycastHit Raycasting::castRay(const Ray& ray) {
     PROFILE_SCOPE("Raycasting::castRay");
     RaycastHit hit;
+    RaycastPending pending;
 
     Scene& scene = ENGINE().scene;
-    if (scene.isValid(scene.root))
-        checkIntersect(scene.root, ray, hit);
+    if (scene.isValid(scene.root)) {
+        pending.add();
+        checkIntersect(scene.root, ray, hit, pending);
+    }
 
+    pending.wait();
     return hit;
 }
 
 void Raycasting::checkIntersect(
     Entity e,
     const Ray& ray,
-    RaycastHit& bestHit)
+    RaycastHit& bestHit,
+    RaycastPending& pending)
 {
+    MarkDone finished{pending};
     Scene& scene = ENGINE().scene;
     if (!scene.isValid(e))
         return;
@@ -84,20 +114,16 @@ void Raycasting::checkIntersect(
     if (!scene.has<Hierarchy>(e))
         return;
 
-    std::vector<std::thread> threads;
-
     for (const Entity& child : scene.get<Hierarchy>(e).children) {
-        threads.emplace_back(
-                &Raycasting::checkIntersect,
-                this,
-                child,
-                ray,
-                std::ref(bestHit)
-                );
-    }
-
-    for (auto& thread : threads) {
-        thread.join();
+        pending.add();
+        ENGINE().threadPool.enqueue(
+            &Raycasting::checkIntersect,
+            this,
+            child,
+            ray,
+            std::ref(bestHit),
+            std::ref(pending)
+            );
     }
 }
 

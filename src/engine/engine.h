@@ -14,6 +14,7 @@
 #include "renderer/ui_renderer.h"
 #include "renderer/debug_renderer.h"
 #include "editor/editor.h"
+#include "utils/multithreading/thread_pool.h"
 
 #define ENGINE() \
     Engine::instance()
@@ -41,6 +42,7 @@ public:
     Raycasting raycasting;
     MeshRegistry meshRegistry;
     Editor editor;
+    ThreadPool threadPool = ThreadPool(std::thread::hardware_concurrency());
 
     Entity activeCameraEntity = Entity::invalid();
 

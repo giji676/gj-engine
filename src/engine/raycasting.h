@@ -30,6 +30,8 @@ struct TriangleHit {
     glm::vec3 normal;
 };
 
+struct RaycastPending;
+
 class Raycasting {
 public:
     RaycastHit castRay(const Ray& ray);
@@ -37,7 +39,8 @@ public:
     void checkIntersect(
         Entity e,
         const Ray& ray,
-        RaycastHit& bestHit);
+        RaycastHit& bestHit,
+        RaycastPending& pending);
 
     static bool testSphereIntersection(
         const Ray& ray,
