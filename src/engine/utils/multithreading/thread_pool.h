@@ -23,6 +23,7 @@ public:
     ThreadPool(const ThreadPool&) = delete;
     ThreadPool& operator=(ThreadPool&&) = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
+    int size() const { return workers.size(); }
 private:
     std::vector<std::thread> workers;
     std::mutex mutex;
