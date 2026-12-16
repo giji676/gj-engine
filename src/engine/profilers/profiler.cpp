@@ -97,7 +97,7 @@ void Profiler::endFrame() {
                 sample.elapsedMs * alpha;
     }
 
-    print();
+    // print();
 }
 
 void Profiler::print() {

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <atomic>
+#include <future>
 #include <limits>
 #include <vector>
 
@@ -77,66 +78,72 @@ RaycastHit Raycasting::castRay(const Ray& ray) {
             return a.sphereDist < b.sphereDist;
         });
 
-    // Batch into coarse tasks
-    const size_t workerCount = std::max<size_t>(1, ENGINE().threadPool.size());
-    const size_t numChunks = std::min(workerCount, candidates.size());
-    const size_t chunkSize = (candidates.size() + numChunks - 1) / numChunks;
+    // One chunk per hardware thread. Chunk 0 stays on this thread so the
+    // pool workers plus main fill the machine instead of oversubscribing it.
+    const size_t slots = std::min(
+        std::max<size_t>(1, ENGINE().threadPool.size()),
+        candidates.size());
+    const size_t chunkSize = (candidates.size() + slots - 1) / slots;
 
     std::atomic<float> sharedBestDist{std::numeric_limits<float>::max()};
-    std::atomic<size_t> remaining{numChunks};
-    std::vector<RaycastHit> chunkHits(numChunks);
+    std::vector<RaycastHit> chunkHits(slots);
 
-    // Capture `candidates` by pointer/reference safely (main thread waits until remaining == 0)
     const RayCandidate* candData = candidates.data();
     const size_t candCount = candidates.size();
 
-    for (size_t c = 0; c < numChunks; ++c) {
-        size_t start = c * chunkSize;
-        size_t end = std::min(start + chunkSize, candCount);
+    auto runChunk = [&](size_t c) {
+        const size_t start = c * chunkSize;
+        const size_t end = std::min(start + chunkSize, candCount);
+        RaycastHit localBest;
 
-        ENGINE().threadPool.enqueue([ray, candData, start, end, c, &chunkHits, &sharedBestDist, &remaining]() {
-            RaycastHit localBest;
+        for (size_t i = start; i < end; ++i) {
+            float currentGlobalBest = sharedBestDist.load(std::memory_order_relaxed);
+            if (candData[i].sphereDist >= currentGlobalBest)
+                break;
 
-            for (size_t i = start; i < end; ++i) {
-                float currentGlobalBest = sharedBestDist.load(std::memory_order_relaxed);
-                if (candData[i].sphereDist >= currentGlobalBest)
-                    break;
+            const Object& object = *candData[i].object;
+            const Transform& transform = *candData[i].transform;
 
-                const Object& object = *candData[i].object;
-                const Transform& transform = *candData[i].transform;
+            Ray localRay;
+            localRay.origin = glm::vec3(
+                transform.worldInvMatrix * glm::vec4(ray.origin, 1.0f));
+            localRay.direction = glm::normalize(glm::vec3(
+                transform.worldInvMatrix * glm::vec4(ray.direction, 0.0f)));
+            // Keep default localRay.t initialization (do NOT overwrite with world-space distance)
 
-                Ray localRay;
-                localRay.origin = glm::vec3(
-                    transform.worldInvMatrix * glm::vec4(ray.origin, 1.0f));
-                localRay.direction = glm::normalize(glm::vec3(
-                    transform.worldInvMatrix * glm::vec4(ray.direction, 0.0f)));
-                // Keep default localRay.t initialization (do NOT overwrite with world-space distance)
+            object.model->bvh.intersectBVH(
+                localRay,
+                object.model->bvh.rootNodeIdx,
+                transform.worldMatrix);
 
-                object.model->bvh.intersectBVH(
-                    localRay,
-                    object.model->bvh.rootNodeIdx,
-                    transform.worldMatrix);
+            if (localRay.t < localBest.distance) {
+                localBest.distance = localRay.t;
+                localBest.entity = candData[i].entity;
 
-                if (localRay.t < localBest.distance) {
-                    localBest.distance = localRay.t;
-                    localBest.entity = candData[i].entity;
-
-                    float prev = sharedBestDist.load(std::memory_order_relaxed);
-                    while (localRay.t < prev &&
-                           !sharedBestDist.compare_exchange_weak(prev, localRay.t, std::memory_order_relaxed)) {}
-                }
+                float prev = sharedBestDist.load(std::memory_order_relaxed);
+                while (localRay.t < prev &&
+                       !sharedBestDist.compare_exchange_weak(prev, localRay.t, std::memory_order_relaxed)) {}
             }
+        }
 
-            chunkHits[c] = localBest;
-            remaining.fetch_sub(1, std::memory_order_release);
-        });
+        chunkHits[c] = localBest;
+    };
+
+    // Chunk 0 is the nearest slice, so it does the most traversal. Run it
+    // here. The other slots wake pool workers, and future::get blocks if
+    // any of them are still running when this chunk finishes.
+    std::vector<std::future<void>> jobs;
+    jobs.reserve(slots - 1);
+    for (size_t c = 1; c < slots; ++c) {
+        jobs.emplace_back(ENGINE().threadPool.enqueue([&, c]() {
+            runChunk(c);
+        }));
     }
 
-    while (remaining.load(std::memory_order_acquire) != 0) {
-        #if defined(__x86_64__) || defined(_M_X64)
-        __builtin_ia32_pause();
-        #endif
-    }
+    runChunk(0);
+
+    for (auto& job : jobs)
+        job.get();
 
     for (const auto& h : chunkHits) {
         if (h.distance < bestHit.distance) {
