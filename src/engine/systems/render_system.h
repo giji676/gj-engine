@@ -57,7 +57,7 @@ struct RenderSystem {
                 RenderCommand cmd;
                 cmd.mesh = &part.mesh;
                 cmd.material = part.material;
-                cmd.model = world;
+                cmd.model = &world;
                 cmd.sortKey =
                     (uint64_t)(cmd.material->usesTransparency() ? 1 : 0) << 63 |
                     (uint64_t)cmd.material->shader->ID << 48 |

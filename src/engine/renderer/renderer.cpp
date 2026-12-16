@@ -64,7 +64,7 @@ void Renderer::render(std::vector<RenderCommand>& queue,
                     const RenderCommand& cmd = queue[sortedIndices[i]];
                     const MeshAllocation& alloc = *cmd.allocation;
 
-                    transformData[i] = cmd.model;
+                    transformData[i] = *cmd.model;
 
                     commands[i].count         = alloc.indexCount;
                     commands[i].instanceCount = 1;
@@ -73,6 +73,7 @@ void Renderer::render(std::vector<RenderCommand>& queue,
                     commands[i].baseInstance  = i;
                 }
             }
+
             {
                 PROFILE_SCOPE("Renderer::upload_transforms");
                 // transform SSBO

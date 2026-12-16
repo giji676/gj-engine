@@ -9,7 +9,7 @@
 struct RenderCommand {
     const Mesh* mesh;
     const Material* material;
-    glm::mat4 model;
+    const glm::mat4* model = nullptr;
     uint64_t sortKey;
     const MeshAllocation* allocation;
 };
