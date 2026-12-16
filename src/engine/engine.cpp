@@ -83,15 +83,14 @@ void Engine::run() {
             auto editorUiCommands = editorUi.buildRenderList();
             callRenderer(gameUiCommands, editorUiCommands, viewport);
 
-            {
-                // TODO: CPU idle time goes up when BVH raycast makes a lot of calls?
-                GLsync fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-                PROFILE_SCOPE("CPU idle");
-                while (glClientWaitSync(fence, 0, 0) == GL_TIMEOUT_EXPIRED) {
-                }
-                glDeleteSync(fence);
-            }
-
+            // {
+            //     GLsync fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+            //     PROFILE_SCOPE("CPU idle");
+            //     while (glClientWaitSync(fence, 0, 0) == GL_TIMEOUT_EXPIRED) {
+            //     }
+            //     glDeleteSync(fence);
+            // }
+            //
             endFrame();
         }
         Profiler::instance().endFrame();

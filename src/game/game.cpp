@@ -60,7 +60,7 @@ Game::Game(Engine& engine)
 void Game::init() {
     Scene& scene = engine.scene;
     UI& ui = engine.gameUi;
-    setupTerrain();
+    // setupTerrain();
     setupPlayer();
 
     light.pos = glm::vec3(0.f, 3.f, 0.f);
@@ -76,29 +76,17 @@ void Game::init() {
     scene.registerSystem(std::make_unique<SpinSystem>());
     scene.registerSystem(std::make_unique<GravitySystem>());
 
-    {
+    for (int i = 0; i < 500; i++) {
         Entity e = scene.create();
         Transform& t = scene.get<Transform>(e);
-        t.position.y = 2.f;
-        t.scale = {0.001f, 0.001f, 0.001f};
+        t.position.y = 0.0f;
+        t.position.z = static_cast<float>(-i) * 0.5f;
+        t.scale = {0.1f, 0.1f, 0.1f};
         Object& o = scene.add<Object>(e);
-        o.model = &engine.assets.getModel("car");
+        o.model = &engine.assets.getModel("backpack");
         o.name = "ECS ENTITY";
-        o.debug = true;
         scene.addTag(e, scene.tagRegistry.intern("spin"));
-        Gravity& gravity = scene.add<Gravity>(e);
-        gravity.acceleration = {0.f, -0.2f, 0.f};
     }
-
-    Entity e = scene.create();
-    Transform& t = scene.get<Transform>(e);
-    t.position.y = 0.5f;
-    t.scale = {0.1f, 0.1f, 0.1f};
-    Object& o = scene.add<Object>(e);
-    o.model = &engine.assets.getModel("gltf_cube");
-    o.name = "gltf cube";
-    o.debug = true;
-    scene.addTag(e, scene.tagRegistry.intern("spin"));
 
     Shader& texturedMatShader = engine.assets.getShader("textured_mat");
     texturedMatShader.use();
@@ -582,6 +570,14 @@ void Game::update() {
     UIElement& e = engine.gameUi.get(fpsLabelId);
     if (auto* lbl = dynamic_cast<Label*>(e.widget.get())) {
         lbl->text = "FPS: " + std::to_string(engine.fps);
+    }
+    
+    for (uint32_t idx : engine.scene.entitiesWith<Object>()) {
+        if (!engine.scene.slots[idx].alive)
+            continue;
+
+        Entity e{idx, engine.scene.slots[idx].gen};
+        engine.scene.get<Object>(e).debug = false;
     }
 }
 
