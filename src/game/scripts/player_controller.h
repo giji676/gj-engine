@@ -35,38 +35,44 @@ public:
         if (!engine.scene.isValid(entity) || !engine.scene.has<Transform>(entity))
             return;
 
-        // Input& input = engine.input;
-        // const float dt = DT();
-        //
-        // yaw -= input.mouseDeltaX * lookSensitivity;
-        // pitch -= input.mouseDeltaY * lookSensitivity;
-        // pitch = glm::clamp(pitch, -89.0f, 89.0f);
-        //
+        Input& input = engine.input;
+        const float dt = DT();
+
+        yaw -= input.mouseDeltaX * lookSensitivity;
+        pitch -= input.mouseDeltaY * lookSensitivity;
+        pitch = glm::clamp(pitch, -89.0f, 89.0f);
+
         const glm::vec3 look = lookDirection();
-        // const glm::vec3 worldUp(0.f, 1.f, 0.f);
-        // const glm::vec3 right = glm::normalize(glm::cross(look, worldUp));
+        const glm::vec3 worldUp(0.f, 1.f, 0.f);
+        const glm::vec3 right = glm::normalize(glm::cross(look, worldUp));
 
         Transform& transform = engine.scene.get<Transform>(entity);
         glm::vec3 pos = transform.position;
 
-        // const float moveSpeed = speed * dt;
-        // if (input.down(Action::MoveForward))
-        //     pos += moveSpeed * look;
-        // if (input.down(Action::MoveBackward))
-        //     pos -= moveSpeed * look;
-        // if (input.down(Action::MoveLeft))
-        //     pos -= moveSpeed * right;
-        // if (input.down(Action::MoveRight))
-        //     pos += moveSpeed * right;
-        //
-        // if (input.pressed(Action::Jump) && grounded)
-        //     velocity.y = jumpForce;
-        //
-        // velocity.y += -engine.G * dt;
-        // pos.y += velocity.y * dt;
+        const float moveSpeed = speed * dt;
+        if (input.down(Action::MoveForward))
+            pos += moveSpeed * look;
+        if (input.down(Action::MoveBackward))
+            pos -= moveSpeed * look;
+        if (input.down(Action::MoveLeft))
+            pos -= moveSpeed * right;
+        if (input.down(Action::MoveRight))
+            pos += moveSpeed * right;
+
+        if (input.pressed(Action::Jump) && grounded)
+            velocity.y = jumpForce;
+
+        velocity.y += -engine.G * dt;
+        pos.y += velocity.y * dt;
 
         // if (terrain)
         //     resolveGround(pos);
+        // else
+            if (pos.y < 0.f) {
+                pos.y = 0.f;
+                velocity.y = 0.f;
+                grounded = true;
+            }
 
         transform.position = pos;
         transform.rotation = {pitch, yaw, 0.f};

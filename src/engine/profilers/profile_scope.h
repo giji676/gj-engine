@@ -16,4 +16,4 @@ private:
 #define PROFILE_CONCAT(x, y) PROFILE_CONCAT_IMPL(x, y)
 
 #define PROFILE_SCOPE(name) \
-    // ProfileScope PROFILE_CONCAT(profileScope, __LINE__)(name)
+    ProfileScope PROFILE_CONCAT(profileScope, __LINE__)(name)
