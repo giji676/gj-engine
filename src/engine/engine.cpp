@@ -292,12 +292,12 @@ void Engine::loadAssets() {
 	using Second = std::chrono::duration<double, std::ratio<1> >;
 	std::chrono::time_point<Clock> m_beg = Clock::now();
 
-    assets.loadModels({
-        {"gltf_cube", "assets/gltf/gltf/cube/Cube.gltf", false},
-        {"backpack", "assets/backpack/backpack.obj", true},
-        {"car", "assets/car/car.obj", false},
-        {"ar", "assets/ar/AssaultRifle_01.obj", false},
-    });
+    // assets.loadModels({
+    //     {"gltf_cube", "assets/gltf/gltf/cube/Cube.gltf", false},
+    //     {"backpack", "assets/backpack/backpack.obj", true},
+    //     {"car", "assets/car/car.obj", false},
+    //     {"ar", "assets/ar/AssaultRifle_01.obj", false},
+    // });
     assets.loadFont("InterVariable", "assets/fonts/Inter-4.1/InterVariable.ttf");
     assets.flushLoads();
 

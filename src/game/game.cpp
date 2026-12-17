@@ -1,13 +1,10 @@
 #include <glad/glad.h>
-#include <iostream>
 #include <string>
 
 #include "game/game.h"
-#include "engine/defines.h"
 #include "engine/profilers/profile_scope.h"
 #include "engine/scene.h"
 #include "game/perlin.h"
-#include "game/scripts/test.h"
 #include "game/scripts/player_controller.h"
 #include "game/scripts/spin_system.h"
 #include "game/scripts/gravity_system.h"
@@ -18,12 +15,14 @@
 #include "engine/ui.h"
 
 Terrain generateTerrain(int width, int height, float scale, float heightScale);
+void loadAssets(AssetManager& assets);
 
 Game::Game(Engine& engine)
     : engine(engine)
 {}
 
 void Game::init() {
+    loadAssets(engine.assets);
     Scene& scene = engine.scene;
     UI& ui = engine.gameUi;
     // setupTerrain();
@@ -271,4 +270,14 @@ void Game::render(const glm::mat4& view, const glm::mat4& projection) {
                    GL_UNSIGNED_INT,
                    0);
     glBindVertexArray(0);
+}
+
+void loadAssets(AssetManager& assets) {
+    assets.loadModels({
+        // {"gltf_cube", "assets/gltf/gltf/cube/Cube.gltf", false}, // TODO: GLTF cube causes crash
+        {"backpack", "assets/backpack/backpack.obj", true},
+        {"car", "assets/car/car.obj", false},
+        {"ar", "assets/ar/AssaultRifle_01.obj", false},
+    });
+    assets.flushLoads();
 }

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <vector>
-
 #include "engine/engine.h"
 #include "game/world.h"
 
