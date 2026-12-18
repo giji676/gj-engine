@@ -41,6 +41,14 @@ public:
         glm::vec3& outNormal,
         float& outDepth) const;
 
+    // Sphere center and radius are in model space.
+    bool intersectSphere(
+        const glm::vec3& center,
+        float radius,
+        const glm::mat4& world,
+        glm::vec3& outNormal,
+        float& outDepth) const;
+
 private:
     struct CapsuleQuery {
         bool hit = false;

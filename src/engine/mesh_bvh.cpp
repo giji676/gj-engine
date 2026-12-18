@@ -186,6 +186,16 @@ bool MeshBVH::intersectCapsule(
     return true;
 }
 
+bool MeshBVH::intersectSphere(
+        const glm::vec3& center,
+        float radius,
+        const glm::mat4& world,
+        glm::vec3& outNormal,
+        float& outDepth) const
+{
+    return intersectCapsule(center, center, radius, world, outNormal, outDepth);
+}
+
 void MeshBVH::intersectCapsuleNode(
         uint32_t nodeIdx,
         const glm::vec3& segA,

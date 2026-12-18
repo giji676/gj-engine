@@ -46,6 +46,34 @@ void worldCapsuleSegment(
     outB = center + glm::vec3(0.f, half, 0.f);
 }
 
+float meshScale(const glm::mat4& world) {
+    return glm::max(
+        glm::length(glm::vec3(world[0])),
+        glm::max(
+            glm::length(glm::vec3(world[1])),
+            glm::length(glm::vec3(world[2]))));
+}
+
+CollisionHit meshContact(
+        bool primitiveIsA,
+        const glm::mat4& invMesh,
+        float scale,
+        const glm::vec3& localNormal,
+        float localDepth) {
+    CollisionHit hit;
+    glm::vec3 worldNormal = glm::transpose(glm::mat3(invMesh)) * localNormal;
+    const float normalLen = glm::length(worldNormal);
+    if (normalLen > 1e-8f)
+        worldNormal /= normalLen;
+    else
+        worldNormal = glm::vec3(0.f, 1.f, 0.f);
+
+    hit.hit = true;
+    hit.normal = primitiveIsA ? worldNormal : -worldNormal;
+    hit.penetration = localDepth * scale;
+    return hit;
+}
+
 }
 
 CollisionHit Collision::objectObjectCollision(
@@ -125,11 +153,7 @@ CollisionHit Collision::objectObjectCollision(
         const glm::mat4 invMesh = glm::inverse(meshWorld);
         const glm::vec3 localA = glm::vec3(invMesh * glm::vec4(segA, 1.f));
         const glm::vec3 localB = glm::vec3(invMesh * glm::vec4(segB, 1.f));
-        const float scale = glm::max(
-            glm::length(glm::vec3(meshWorld[0])),
-            glm::max(
-                glm::length(glm::vec3(meshWorld[1])),
-                glm::length(glm::vec3(meshWorld[2]))));
+        const float scale = meshScale(meshWorld);
         if (scale <= 1e-8f)
             return hit;
 
@@ -139,17 +163,36 @@ CollisionHit Collision::objectObjectCollision(
                 localA, localB, radius / scale, meshWorld, localNormal, localDepth))
             return hit;
 
-        glm::vec3 worldNormal = glm::transpose(glm::mat3(invMesh)) * localNormal;
-        const float normalLen = glm::length(worldNormal);
-        if (normalLen > 1e-8f)
-            worldNormal /= normalLen;
-        else
-            worldNormal = glm::vec3(0.f, 1.f, 0.f);
+        return meshContact(aIsCapsule, invMesh, scale, localNormal, localDepth);
+    }
 
-        hit.hit = true;
-        hit.normal = aIsCapsule ? worldNormal : -worldNormal;
-        hit.penetration = localDepth * scale;
-        return hit;
+    if ((a.colliderShape == ColliderShape::SPHERE &&
+         b.colliderShape == ColliderShape::MESH) ||
+        (b.colliderShape == ColliderShape::SPHERE &&
+         a.colliderShape == ColliderShape::MESH)) {
+        const bool aIsSphere = a.colliderShape == ColliderShape::SPHERE;
+        const Collider& sphere = aIsSphere ? a : b;
+        const glm::mat4& sphereWorld = aIsSphere ? worldA : worldB;
+        const glm::mat4& meshWorld = aIsSphere ? worldB : worldA;
+        const Model* model = aIsSphere ? modelB : modelA;
+        if (!model)
+            return hit;
+
+        const glm::vec3 center = glm::vec3(sphereWorld * glm::vec4(sphere.center, 1.f));
+        const float radius = worldSphereRadius(sphere.sphereRadius, sphereWorld);
+        const glm::mat4 invMesh = glm::inverse(meshWorld);
+        const glm::vec3 localCenter = glm::vec3(invMesh * glm::vec4(center, 1.f));
+        const float scale = meshScale(meshWorld);
+        if (scale <= 1e-8f)
+            return hit;
+
+        glm::vec3 localNormal;
+        float localDepth = 0.f;
+        if (!model->bvh.intersectSphere(
+                localCenter, radius / scale, meshWorld, localNormal, localDepth))
+            return hit;
+
+        return meshContact(aIsSphere, invMesh, scale, localNormal, localDepth);
     }
 
     return hit;
