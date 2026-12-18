@@ -187,9 +187,20 @@ bool sphereSphere(
         const glm::vec3& center1,
         float radius1,
         const glm::vec3& center2,
-        float radius2)
+        float radius2,
+        glm::vec3& outNormal,
+        float& outDepth)
 {
-    return glm::length(center1 - center2) <= (radius1 + radius2);
+    const glm::vec3 delta = center1 - center2;
+    const float dist2 = glm::dot(delta, delta);
+    const float reach = radius1 + radius2;
+    if (dist2 > reach * reach)
+        return false;
+
+    const float dist = std::sqrt(dist2);
+    outNormal = dist > 0.f ? delta / dist : glm::vec3(0.f, 1.f, 0.f);
+    outDepth = reach - dist;
+    return true;
 }
 
 bool sphereCapsule(
@@ -197,7 +208,9 @@ bool sphereCapsule(
         float sphereRadius,
         const glm::vec3& capsuleCenter,
         float capsuleRadius,
-        float height)
+        float height,
+        glm::vec3& outNormal,
+        float& outDepth)
 {
     const float halfSegment = glm::max(0.f, 0.5f * height - capsuleRadius);
     const glm::vec3 a = capsuleCenter - glm::vec3(0.f, halfSegment, 0.f);
@@ -210,8 +223,16 @@ bool sphereCapsule(
         t = glm::clamp(glm::dot(sphereCenter - a, ab) / abLen2, 0.f, 1.f);
 
     const glm::vec3 closest = a + ab * t;
+    const glm::vec3 delta = sphereCenter - closest;
+    const float dist2 = glm::dot(delta, delta);
     const float reach = sphereRadius + capsuleRadius;
-    return glm::dot(sphereCenter - closest, sphereCenter - closest) <= reach * reach;
+    if (dist2 > reach * reach)
+        return false;
+
+    const float dist = std::sqrt(dist2);
+    outNormal = dist > 0.f ? delta / dist : glm::vec3(0.f, 1.f, 0.f);
+    outDepth = reach - dist;
+    return true;
 }
 
 }

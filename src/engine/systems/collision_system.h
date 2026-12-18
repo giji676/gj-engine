@@ -10,6 +10,29 @@
 #include "engine/scene.h"
 #include "engine/collision.h"
 
+inline bool isPlayer(const Scene& scene, const Entity& e) {
+    if (!scene.tagRegistry.hasName("player") || !scene.has<Tag>(e))
+        return false;
+    return hasTag(scene.get<Tag>(e), scene.tagRegistry.byName("player"));
+}
+
+inline void pushTransform(Scene& scene, const Entity& e, const glm::vec3& worldDelta) {
+    Transform& transform = scene.get<Transform>(e);
+
+    glm::vec3 localDelta = worldDelta;
+    if (scene.has<Hierarchy>(e)) {
+        const Entity parent = scene.get<Hierarchy>(e).parent;
+        if (scene.isValid(parent) && scene.has<Transform>(parent)) {
+            const glm::mat4& parentWorld = scene.get<Transform>(parent).worldMatrix;
+            localDelta = glm::vec3(glm::inverse(parentWorld) * glm::vec4(worldDelta, 0.f));
+        }
+    }
+
+    transform.position += localDelta;
+    transform.worldMatrix[3] += glm::vec4(worldDelta, 0.f);
+    transform.worldInvMatrix = glm::inverse(transform.worldMatrix);
+}
+
 struct CollisionSystem {
     void update(Scene& scene) {
         PROFILE_SCOPE("CollisionSystem::update");
@@ -30,18 +53,21 @@ struct CollisionSystem {
                 if (!scene.slots[idxB].alive) continue;
                 if (!scene.has<Transform>(entityB)) continue;
 
+                const bool playerA = isPlayer(scene, entityA);
+                const bool playerB = isPlayer(scene, entityB);
+                if (playerA == playerB)
+                    continue;
+
                 const Collider& colB = scene.get<Collider>(entityB);
                 const glm::mat4& worldB = scene.get<Transform>(entityB).worldMatrix;
 
-                if (!Collision::objectObjectCollision(colA, worldA, colB, worldB))
-                    continue;
-                if (!scene.has<Object>(entityA) || !scene.has<Object>(entityB))
+                const CollisionHit hit = Collision::objectObjectCollision(
+                    colA, worldA, colB, worldB);
+                if (!hit.hit || hit.penetration <= 0.f)
                     continue;
 
-                // const Object& objA = scene.get<Object>(entityA);
-                // const Object& objB = scene.get<Object>(entityB);
-                // std::cout << "Collision detected between " << objA.name
-                //     << " and " << objB.name << std::endl;
+                const glm::vec3 push = (playerA ? hit.normal : -hit.normal) * hit.penetration;
+                pushTransform(scene, playerA ? entityA : entityB, push);
             }
         }
     }

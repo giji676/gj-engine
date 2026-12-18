@@ -32,17 +32,28 @@ void worldCapsule(
 
 }
 
-bool Collision::objectObjectCollision(
+CollisionHit Collision::objectObjectCollision(
         const Collider& a, const glm::mat4& worldA,
         const Collider& b, const glm::mat4& worldB) {
+    CollisionHit hit;
 
     if (a.colliderShape == ColliderShape::SPHERE &&
             b.colliderShape == ColliderShape::SPHERE) {
-        return Intersection::sphereSphere(
+        glm::vec3 normal;
+        float depth = 0.f;
+        if (!Intersection::sphereSphere(
                 glm::vec3(worldA * glm::vec4(a.center, 1.f)),
                 worldSphereRadius(a.sphereRadius, worldA),
                 glm::vec3(worldB * glm::vec4(b.center, 1.f)),
-                worldSphereRadius(b.sphereRadius, worldB));
+                worldSphereRadius(b.sphereRadius, worldB),
+                normal,
+                depth))
+            return hit;
+
+        hit.hit = true;
+        hit.normal = normal;
+        hit.penetration = depth;
+        return hit;
     }
 
     if ((a.colliderShape == ColliderShape::SPHERE &&
@@ -60,13 +71,23 @@ bool Collision::objectObjectCollision(
         float capsuleHeight = 0.f;
         worldCapsule(capsule, capsuleWorld, capsuleCenter, capsuleRadius, capsuleHeight);
 
-        return Intersection::sphereCapsule(
-            glm::vec3(sphereWorld * glm::vec4(sphere.center, 1.f)),
-            worldSphereRadius(sphere.sphereRadius, sphereWorld),
-            capsuleCenter,
-            capsuleRadius,
-            capsuleHeight);
+        glm::vec3 normal;
+        float depth = 0.f;
+        if (!Intersection::sphereCapsule(
+                glm::vec3(sphereWorld * glm::vec4(sphere.center, 1.f)),
+                worldSphereRadius(sphere.sphereRadius, sphereWorld),
+                capsuleCenter,
+                capsuleRadius,
+                capsuleHeight,
+                normal,
+                depth))
+            return hit;
+
+        hit.hit = true;
+        hit.normal = aIsSphere ? normal : -normal;
+        hit.penetration = depth;
+        return hit;
     }
 
-    return false;
+    return hit;
 }

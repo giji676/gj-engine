@@ -57,17 +57,23 @@ namespace Intersection {
         const glm::vec3& bmin2,
         const glm::vec3& bmax2);
 
+    // outNormal moves center1 out of center2. outDepth is the overlap.
     bool sphereSphere(
         const glm::vec3& center1,
         float radius1,
         const glm::vec3& center2,
-        float radius2);
+        float radius2,
+        glm::vec3& outNormal,
+        float& outDepth);
 
     // Y-aligned capsule. height is the total height, including both caps.
+    // outNormal moves the sphere out of the capsule.
     bool sphereCapsule(
         const glm::vec3& sphereCenter,
         float sphereRadius,
         const glm::vec3& capsuleCenter,
         float capsuleRadius,
-        float height);
+        float height,
+        glm::vec3& outNormal,
+        float& outDepth);
 };
