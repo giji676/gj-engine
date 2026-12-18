@@ -172,4 +172,15 @@ bool pointRect(
            point.y <= rectPos.y + rectSize.y;
 }
 
+bool aabbAABB(
+        const glm::vec3& bmin1,
+        const glm::vec3& bmax1,
+        const glm::vec3& bmin2,
+        const glm::vec3& bmax2)
+{
+    return (bmin1.x <= bmax2.x && bmax1.x >= bmin2.x) &&
+           (bmin1.y <= bmax2.y && bmax1.y >= bmin2.y) &&
+           (bmin1.z <= bmax2.z && bmax1.z >= bmin2.z);
+}
+
 }

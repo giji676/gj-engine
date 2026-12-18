@@ -1,4 +1,18 @@
+#include <cfloat>
+
 #include "mesh.h"
+
+void Mesh::comuteBounds() {
+    glm::vec3 min(FLT_MAX);
+    glm::vec3 max(-FLT_MAX);
+    for (const Vertex& v : vertices) {
+        min = glm::min(min, v.Position);
+        max = glm::max(max, v.Position);
+    }
+    bmin = min;
+    bmax = max;
+    center = (min + max) * 0.5f;
+}
 
 void Mesh::draw() const {
     glBindVertexArray(VAO);

@@ -7,7 +7,9 @@
 #include "engine/raycasting.h"
 
 namespace Intersection {
+    // ----------------------------------------------------
     // Ray
+    // ----------------------------------------------------
     bool rayAABB(
         const Ray& ray,
         const glm::vec3& bmin,
@@ -38,9 +40,20 @@ namespace Intersection {
         const Ray& ray,
         const Triangle& triangle);
 
+    // ----------------------------------------------------
     // Point
+    // ----------------------------------------------------
     bool pointRect(
-            const glm::vec2& point,
-            const glm::vec2& rectPos,
-            const glm::vec2& rectSize);
+        const glm::vec2& point,
+        const glm::vec2& rectPos,
+        const glm::vec2& rectSize);
+
+    // ----------------------------------------------------
+    // Collision
+    // ----------------------------------------------------
+    bool aabbAABB(
+        const glm::vec3& bmin1,
+        const glm::vec3& bmax1,
+        const glm::vec3& bmin2,
+        const glm::vec3& bmax2);
 };

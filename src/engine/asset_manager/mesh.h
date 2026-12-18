@@ -18,12 +18,17 @@ public:
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
 
+    glm::vec3 bmin, bmax, center;
+
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices) {
         this->vertices = vertices;
         this->indices = indices;
         this->triCount = indices.size() / 3;
+        comuteBounds();
         setupMeshGPU();
     }
+
+    void comuteBounds();
 
     void draw() const;
     uint32_t triCount;

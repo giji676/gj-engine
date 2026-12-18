@@ -45,7 +45,7 @@ void Game::init() {
         Entity e = scene.create();
         Transform& t = scene.get<Transform>(e);
         t.position.y = 0.0f;
-        t.position.z = static_cast<float>(-i) * 0.5f;
+        t.position.z = static_cast<float>(-i) * 2.f;
         t.scale = {0.1f, 0.1f, 0.1f};
         Object& o = scene.add<Object>(e);
         o.model = &engine.assets.getModel("backpack");
@@ -119,6 +119,9 @@ void Game::setupPlayer() {
     Entity e = scene.create();
     scene.add<Object>(e).name = "Player";
     scene.addTag(e, scene.tagRegistry.intern("player"));
+    scene.add<Object>(e).model = &engine.assets.getModel("backpack");
+    Transform& transform = engine.scene.get<Transform>(e);
+    transform.scale = {0.1f, 0.1f, 0.1f};
     Behaviours& ib = scene.add<Behaviours>(e);
     ib.entity = e;
     ib.addScript<PlayerController>(&this->world);

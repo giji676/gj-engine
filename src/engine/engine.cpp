@@ -4,6 +4,7 @@
 #include <glad/glad.h>
 #include <chrono>
 #include <iostream>
+#include "glm/ext/matrix_clip_space.hpp"
 
 #include "engine/engine.h"
 #include "engine/input.h"
@@ -11,7 +12,36 @@
 #include "engine/profilers/profiler.h"
 #include "engine/renderer/ui_renderer.h"
 #include "game/game.h"
-#include "glm/ext/matrix_clip_space.hpp"
+#include "engine/collision.h"
+
+void resolveCollisions(Scene& scene) {
+    const auto& entities = scene.entitiesWith<Object>();
+
+    for (size_t i = 0; i < entities.size(); ++i) {
+        uint32_t idxA = entities[i];
+        Entity entityA{idxA, scene.slots[idxA].gen};
+        if (!scene.slots[idxA].alive) continue;
+
+        const Object& objA = scene.get<Object>(entityA);
+        if (!objA.model || !scene.has<Transform>(entityA)) continue;
+        const glm::mat4& worldA = scene.get<Transform>(entityA).worldMatrix;
+
+        for (size_t j = i + 1; j < entities.size(); ++j) {
+            uint32_t idxB = entities[j];
+            Entity entityB{idxB, scene.slots[idxB].gen};
+            if (!scene.slots[idxB].alive) continue;
+
+            const Object& objB = scene.get<Object>(entityB);
+            if (!objB.model || !scene.has<Transform>(entityB)) continue;
+            const glm::mat4& worldB = scene.get<Transform>(entityB).worldMatrix;
+
+            if (Collision::objectObjectCollision(objA, worldA, objB, worldB)) {
+                std::cout << "Collision detected between " << objA.name
+                          << " and " << objB.name << std::endl;
+            }
+        }
+    }
+}
 
 Engine& Engine::instance() {
     static Engine instance;
@@ -73,6 +103,7 @@ void Engine::run() {
 
             game->update();
             scene.update(app.deltaTime, !paused);
+            resolveCollisions(scene);
 
             if (editor.isOpen() && editor.isEditing())
                 editor.updateEditorCamera();

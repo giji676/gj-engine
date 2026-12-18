@@ -11,10 +11,8 @@ void Model::computeBounds() {
     glm::vec3 max(-FLT_MAX);
 
     for (const SubMesh& part : parts) {
-        for (const Vertex& v : part.mesh.vertices) {
-            min = glm::min(min, v.Position);
-            max = glm::max(max, v.Position);
-        }
+        min = glm::min(min, part.mesh.bmin);
+        max = glm::max(max, part.mesh.bmax);
     }
 
     bounds_.min = min;
