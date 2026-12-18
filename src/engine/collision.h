@@ -12,7 +12,7 @@ struct CollisionHit {
 class Collision {
 public:
     static CollisionHit objectObjectCollision(
-        const Collider& a, const glm::mat4& worldA,
-        const Collider& b, const glm::mat4& worldB);
+        const Collider& a, const glm::mat4& worldA, const Model* modelA,
+        const Collider& b, const glm::mat4& worldB, const Model* modelB);
 private:
 };

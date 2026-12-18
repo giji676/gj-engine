@@ -16,6 +16,12 @@ inline bool isPlayer(const Scene& scene, const Entity& e) {
     return hasTag(scene.get<Tag>(e), scene.tagRegistry.byName("player"));
 }
 
+inline const Model* colliderModel(const Scene& scene, const Entity& e) {
+    if (!scene.has<Object>(e))
+        return nullptr;
+    return scene.get<Object>(e).model;
+}
+
 inline void pushTransform(Scene& scene, const Entity& e, const glm::vec3& worldDelta) {
     Transform& transform = scene.get<Transform>(e);
 
@@ -62,7 +68,8 @@ struct CollisionSystem {
                 const glm::mat4& worldB = scene.get<Transform>(entityB).worldMatrix;
 
                 const CollisionHit hit = Collision::objectObjectCollision(
-                    colA, worldA, colB, worldB);
+                    colA, worldA, colliderModel(scene, entityA),
+                    colB, worldB, colliderModel(scene, entityB));
                 if (!hit.hit || hit.penetration <= 0.f)
                     continue;
 

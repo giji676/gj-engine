@@ -1,6 +1,8 @@
 #include "intersection.h"
 #include "engine/profilers/profile_scope.h"
 
+#include <cmath>
+
 namespace Intersection {
 
 bool rayAABB(
@@ -233,6 +235,201 @@ bool sphereCapsule(
     outNormal = dist > 0.f ? delta / dist : glm::vec3(0.f, 1.f, 0.f);
     outDepth = reach - dist;
     return true;
+}
+
+bool segmentAABB(
+        const glm::vec3& a,
+        const glm::vec3& b,
+        const glm::vec3& bmin,
+        const glm::vec3& bmax)
+{
+    const glm::vec3 dir = b - a;
+    float tmin = 0.f;
+    float tmax = 1.f;
+
+    for (int axis = 0; axis < 3; ++axis) {
+        if (std::fabs(dir[axis]) < 1e-8f) {
+            if (a[axis] < bmin[axis] || a[axis] > bmax[axis])
+                return false;
+            continue;
+        }
+
+        const float inv = 1.f / dir[axis];
+        float t1 = (bmin[axis] - a[axis]) * inv;
+        float t2 = (bmax[axis] - a[axis]) * inv;
+        if (t1 > t2) {
+            const float swap = t1;
+            t1 = t2;
+            t2 = swap;
+        }
+        tmin = glm::max(tmin, t1);
+        tmax = glm::min(tmax, t2);
+        if (tmin > tmax)
+            return false;
+    }
+    return true;
+}
+
+namespace {
+
+bool pointInTriangle(
+        const glm::vec3& p,
+        const glm::vec3& a,
+        const glm::vec3& b,
+        const glm::vec3& c)
+{
+    const glm::vec3 v0 = b - a;
+    const glm::vec3 v1 = c - a;
+    const glm::vec3 v2 = p - a;
+    const float d00 = glm::dot(v0, v0);
+    const float d01 = glm::dot(v0, v1);
+    const float d11 = glm::dot(v1, v1);
+    const float d20 = glm::dot(v2, v0);
+    const float d21 = glm::dot(v2, v1);
+    const float denom = d00 * d11 - d01 * d01;
+    if (std::fabs(denom) < 1e-12f)
+        return false;
+
+    const float v = (d11 * d20 - d01 * d21) / denom;
+    const float w = (d00 * d21 - d01 * d20) / denom;
+    const float u = 1.f - v - w;
+    return u >= -1e-4f && v >= -1e-4f && w >= -1e-4f;
+}
+
+void closestPointSegmentSegment(
+        const glm::vec3& p1, const glm::vec3& q1,
+        const glm::vec3& p2, const glm::vec3& q2,
+        glm::vec3& c1, glm::vec3& c2)
+{
+    const glm::vec3 d1 = q1 - p1;
+    const glm::vec3 d2 = q2 - p2;
+    const glm::vec3 r = p1 - p2;
+    const float a = glm::dot(d1, d1);
+    const float e = glm::dot(d2, d2);
+    const float f = glm::dot(d2, r);
+    const float eps = 1e-8f;
+
+    float s = 0.f;
+    float t = 0.f;
+    if (a <= eps && e <= eps) {
+        c1 = p1;
+        c2 = p2;
+        return;
+    }
+    if (a <= eps) {
+        t = glm::clamp(f / e, 0.f, 1.f);
+    } else {
+        const float c = glm::dot(d1, r);
+        if (e <= eps) {
+            s = glm::clamp(-c / a, 0.f, 1.f);
+        } else {
+            const float b = glm::dot(d1, d2);
+            const float denom = a * e - b * b;
+            s = denom > eps ? glm::clamp((b * f - c * e) / denom, 0.f, 1.f) : 0.f;
+            t = (b * s + f) / e;
+            if (t < 0.f) {
+                t = 0.f;
+                s = glm::clamp(-c / a, 0.f, 1.f);
+            } else if (t > 1.f) {
+                t = 1.f;
+                s = glm::clamp((b - c) / a, 0.f, 1.f);
+            }
+        }
+    }
+
+    c1 = p1 + d1 * s;
+    c2 = p2 + d2 * t;
+}
+
+}
+
+bool capsuleTriangle(
+        const glm::vec3& segA,
+        const glm::vec3& segB,
+        float radius,
+        const Triangle& triangle,
+        glm::vec3& outNormal,
+        float& outDepth,
+        glm::vec3& outPoint)
+{
+    const glm::vec3 ab = triangle.v1 - triangle.v0;
+    const glm::vec3 ac = triangle.v2 - triangle.v0;
+    glm::vec3 normal = glm::cross(ab, ac);
+    const float normalLen = glm::length(normal);
+    if (normalLen < 1e-8f)
+        return false;
+    normal /= normalLen;
+
+    const float da = glm::dot(segA - triangle.v0, normal);
+    const float db = glm::dot(segB - triangle.v0, normal);
+
+    float bestDist2 = 1e30f;
+    glm::vec3 bestSeg{0.f};
+    glm::vec3 bestTri{0.f};
+    bool face = false;
+
+    auto consider = [&](const glm::vec3& onSeg, const glm::vec3& onTri, bool onFace) {
+        const float dist2 = glm::dot(onSeg - onTri, onSeg - onTri);
+        if (dist2 < bestDist2) {
+            bestDist2 = dist2;
+            bestSeg = onSeg;
+            bestTri = onTri;
+            face = onFace;
+        }
+    };
+
+    if (da * db > 0.f) {
+        const bool aCloser = std::fabs(da) <= std::fabs(db);
+        const glm::vec3 end = aCloser ? segA : segB;
+        const float endDist = aCloser ? da : db;
+        const glm::vec3 projected = end - normal * endDist;
+        if (pointInTriangle(projected, triangle.v0, triangle.v1, triangle.v2))
+            consider(end, projected, true);
+    } else {
+        const float denom = da - db;
+        const float t = std::fabs(denom) > 1e-8f
+            ? glm::clamp(da / denom, 0.f, 1.f)
+            : 0.f;
+        const glm::vec3 point = glm::mix(segA, segB, t);
+        const float signedDist = glm::dot(point - triangle.v0, normal);
+        const glm::vec3 projected = point - normal * signedDist;
+        if (pointInTriangle(projected, triangle.v0, triangle.v1, triangle.v2))
+            consider(point, projected, true);
+    }
+
+    if (!face) {
+        const glm::vec3 verts[3] = {triangle.v0, triangle.v1, triangle.v2};
+        for (int i = 0; i < 3; ++i) {
+            glm::vec3 onSeg;
+            glm::vec3 onEdge;
+            closestPointSegmentSegment(
+                segA, segB, verts[i], verts[(i + 1) % 3], onSeg, onEdge);
+            consider(onSeg, onEdge, false);
+        }
+    }
+
+    if (bestDist2 >= radius * radius && bestDist2 > 1e-12f)
+        return false;
+
+    outPoint = bestTri;
+    const float dist = std::sqrt(glm::max(bestDist2, 0.f));
+    if (dist > 1e-5f && !face) {
+        outNormal = (bestSeg - bestTri) / dist;
+        outDepth = radius - dist;
+        return outDepth > 0.f;
+    }
+
+    if (dist > 1e-5f)
+        outNormal = (bestSeg - bestTri) / dist;
+    else {
+        const float side = glm::dot(segA - bestTri, normal) + glm::dot(segB - bestTri, normal);
+        outNormal = side >= 0.f ? normal : -normal;
+    }
+
+    const float sa = glm::dot(segA - bestTri, outNormal);
+    const float sb = glm::dot(segB - bestTri, outNormal);
+    outDepth = radius - glm::min(sa, sb);
+    return outDepth > 0.f;
 }
 
 }

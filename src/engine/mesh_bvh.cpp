@@ -2,8 +2,11 @@
 #include "engine/profilers/profile_scope.h"
 #include "engine/raycasting.h"
 #include "engine/intersection.h"
+#include "engine/engine.h"
 #include "asset_manager/model.h"
+
 #include <algorithm>
+#include <glm/gtc/matrix_inverse.hpp>
 
 void MeshBVH::build(Model& model) {
     triangles.clear();
@@ -158,4 +161,90 @@ void MeshBVH::_intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world) 
 
     _intersectBVH(ray, node.leftChild, world);
     _intersectBVH(ray, node.rightChild, world);
+}
+
+bool MeshBVH::intersectCapsule(
+        const glm::vec3& segA,
+        const glm::vec3& segB,
+        float radius,
+        const glm::mat4& world,
+        glm::vec3& outNormal,
+        float& outDepth) const
+{
+    PROFILE_SCOPE("MeshBVH::intersectCapsule");
+    if (nodes.empty())
+        return false;
+
+    CapsuleQuery best;
+    intersectCapsuleNode(rootNodeIdx, segA, segB, radius, best);
+    if (!best.hit)
+        return false;
+
+    drawCapsuleHit(world, best);
+    outNormal = best.normal;
+    outDepth = best.depth;
+    return true;
+}
+
+void MeshBVH::intersectCapsuleNode(
+        uint32_t nodeIdx,
+        const glm::vec3& segA,
+        const glm::vec3& segB,
+        float radius,
+        CapsuleQuery& best) const
+{
+    const MeshBVHNode& node = nodes[nodeIdx];
+    if (node.primCount == 0 && node.leftChild == 0 && node.rightChild == 0)
+        return;
+
+    const glm::vec3 expandedMin = node.aabbMin - glm::vec3(radius);
+    const glm::vec3 expandedMax = node.aabbMax + glm::vec3(radius);
+    if (!Intersection::segmentAABB(segA, segB, expandedMin, expandedMax))
+        return;
+
+    if (node.primCount > 0) {
+        for (uint32_t i = 0; i < node.primCount; ++i) {
+            const Triangle& tri = triangles[node.firstPrim + i];
+            glm::vec3 normal;
+            glm::vec3 point;
+            float depth = 0.f;
+            if (!Intersection::capsuleTriangle(
+                    segA, segB, radius, tri, normal, depth, point))
+                continue;
+            if (!best.hit || depth > best.depth) {
+                best.hit = true;
+                best.depth = depth;
+                best.normal = normal;
+                best.point = point;
+                best.triangle = tri;
+                best.leafMin = node.aabbMin;
+                best.leafMax = node.aabbMax;
+            }
+        }
+        return;
+    }
+
+    intersectCapsuleNode(node.leftChild, segA, segB, radius, best);
+    intersectCapsuleNode(node.rightChild, segA, segB, radius, best);
+}
+
+void MeshBVH::drawCapsuleHit(const glm::mat4& world, const CapsuleQuery& hit) const {
+    DebugRenderer& debug = ENGINE().debugRenderer;
+    debug.aabb(world, hit.leafMin, hit.leafMax, {1.f, 0.25f, 0.15f});
+
+    const auto toWorld = [&](const glm::vec3& p) {
+        return glm::vec3(world * glm::vec4(p, 1.f));
+    };
+    const glm::vec3 color{1.f, 0.85f, 0.2f};
+    debug.line(toWorld(hit.triangle.v0), toWorld(hit.triangle.v1), color, false);
+    debug.line(toWorld(hit.triangle.v1), toWorld(hit.triangle.v2), color, false);
+    debug.line(toWorld(hit.triangle.v2), toWorld(hit.triangle.v0), color, false);
+
+    glm::vec3 normal = glm::transpose(glm::mat3(glm::inverse(world))) * hit.normal;
+    const float normalLen = glm::length(normal);
+    if (normalLen > 1e-8f)
+        normal /= normalLen;
+    else
+        normal = glm::vec3(0.f, 1.f, 0.f);
+    debug.arrow(toWorld(hit.point), normal, 0.25f, {0.2f, 1.f, 0.35f}, false);
 }

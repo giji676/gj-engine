@@ -53,11 +53,8 @@ void Game::init() {
         o.name = "ECS ENTITY";
         scene.addTag(e, scene.tagRegistry.intern("spin"));
 
-        const Bounds& bounds = o.model->getBounds();
         Collider& collider = scene.add<Collider>(e);
-        collider.colliderShape = ColliderShape::SPHERE;
-        collider.sphereRadius = 0.5f * glm::length(bounds.size);
-        collider.center = bounds.center;
+        collider.colliderShape = ColliderShape::MESH;
     }
 
     Shader& texturedMatShader = engine.assets.getShader("textured_mat");
@@ -139,7 +136,7 @@ void Game::setupPlayer() {
     const Bounds& bounds = o.model->getBounds();
     Collider& collider = scene.add<Collider>(e);
     collider.colliderShape = ColliderShape::CAPSULE;
-    collider.capsuleRadius = 0.5f * glm::length(bounds.size);
+    collider.capsuleRadius = 0.2f * glm::length(bounds.size);
     collider.capsuleHeight = glm::length(bounds.size);
     collider.center = bounds.center;
 }

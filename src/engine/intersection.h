@@ -57,6 +57,24 @@ namespace Intersection {
         const glm::vec3& bmin2,
         const glm::vec3& bmax2);
 
+    // Segment [a, b], parameterized over t in [0, 1].
+    bool segmentAABB(
+        const glm::vec3& a,
+        const glm::vec3& b,
+        const glm::vec3& bmin,
+        const glm::vec3& bmax);
+
+    // Capsule is the segment [segA, segB] expanded by radius.
+    // outNormal points from the triangle toward the segment.
+    bool capsuleTriangle(
+        const glm::vec3& segA,
+        const glm::vec3& segB,
+        float radius,
+        const Triangle& triangle,
+        glm::vec3& outNormal,
+        float& outDepth,
+        glm::vec3& outPoint);
+
     // outNormal moves center1 out of center2. outDepth is the overlap.
     bool sphereSphere(
         const glm::vec3& center1,
