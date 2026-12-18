@@ -432,4 +432,81 @@ bool capsuleTriangle(
     return outDepth > 0.f;
 }
 
+bool capsuleCapsule(
+        const glm::vec3& a0,
+        const glm::vec3& a1,
+        float radiusA,
+        const glm::vec3& b0,
+        const glm::vec3& b1,
+        float radiusB,
+        glm::vec3& outNormal,
+        float& outDepth)
+{
+    const float reach = radiusA + radiusB;
+    const float aBot = glm::min(a0.y, a1.y);
+    const float aTop = glm::max(a0.y, a1.y);
+    const float bBot = glm::min(b0.y, b1.y);
+    const float bTop = glm::max(b0.y, b1.y);
+    const float aMid = 0.5f * (aBot + aTop);
+    const float bMid = 0.5f * (bBot + bTop);
+    const float horiz = glm::length(glm::vec2(a0.x - b0.x, a0.z - b0.z));
+    const bool upright =
+        std::fabs(a1.x - a0.x) < 1e-4f && std::fabs(a1.z - a0.z) < 1e-4f &&
+        std::fabs(b1.x - b0.x) < 1e-4f && std::fabs(b1.z - b0.z) < 1e-4f;
+
+    // Upright capsules. yGap is the separation of the center segments along Y.
+    // Positive means one is fully above the other. Negative means the shafts overlap.
+    if (upright) {
+        const bool aAbove = aMid >= bMid;
+        const float ySign = aAbove ? 1.f : -1.f;
+        const float yGap = aAbove ? (aBot - bTop) : (bBot - aTop);
+        const bool onTop = aAbove ? (aMid >= bTop) : (bMid >= aTop);
+
+        if (yGap > 0.f || onTop) {
+            if (yGap > 0.f) {
+                const float dist = std::sqrt(horiz * horiz + yGap * yGap);
+                if (dist > reach)
+                    return false;
+                if (horiz <= 1e-5f)
+                    outNormal = glm::vec3(0.f, ySign, 0.f);
+                else {
+                    const glm::vec3 delta(a0.x - b0.x, ySign * yGap, a0.z - b0.z);
+                    outNormal = delta / dist;
+                }
+                outDepth = reach - dist;
+                return outDepth > 0.f;
+            }
+
+            if (horiz >= reach)
+                return false;
+            const float needed = horiz <= 1e-5f
+                ? reach
+                : std::sqrt(glm::max(0.f, reach * reach - horiz * horiz));
+            outNormal = glm::vec3(0.f, ySign, 0.f);
+            outDepth = needed - yGap;
+            return outDepth > 0.f;
+        }
+    }
+
+    glm::vec3 closestA;
+    glm::vec3 closestB;
+    closestPointSegmentSegment(a0, a1, b0, b1, closestA, closestB);
+
+    const glm::vec3 delta = closestA - closestB;
+    const float dist2 = glm::dot(delta, delta);
+    if (dist2 > reach * reach)
+        return false;
+
+    const float dist = std::sqrt(dist2);
+    if (dist > 0.f) {
+        outNormal = delta / dist;
+    } else {
+        const glm::vec3 mid = (a0 + a1) - (b0 + b1);
+        const float midLen = glm::length(mid);
+        outNormal = midLen > 1e-6f ? mid / midLen : glm::vec3(0.f, 1.f, 0.f);
+    }
+    outDepth = reach - dist;
+    return true;
+}
+
 }

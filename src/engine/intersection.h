@@ -94,4 +94,16 @@ namespace Intersection {
         float height,
         glm::vec3& outNormal,
         float& outDepth);
+
+    // Capsules are segments expanded by radius.
+    // outNormal moves the first segment out of the second.
+    bool capsuleCapsule(
+        const glm::vec3& a0,
+        const glm::vec3& a1,
+        float radiusA,
+        const glm::vec3& b0,
+        const glm::vec3& b1,
+        float radiusB,
+        glm::vec3& outNormal,
+        float& outDepth);
 };

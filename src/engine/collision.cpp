@@ -133,6 +133,28 @@ CollisionHit Collision::objectObjectCollision(
         return hit;
     }
 
+    if (a.colliderShape == ColliderShape::CAPSULE &&
+            b.colliderShape == ColliderShape::CAPSULE) {
+        glm::vec3 a0;
+        glm::vec3 a1;
+        glm::vec3 b0;
+        glm::vec3 b1;
+        float radiusA = 0.f;
+        float radiusB = 0.f;
+        worldCapsuleSegment(a, worldA, a0, a1, radiusA);
+        worldCapsuleSegment(b, worldB, b0, b1, radiusB);
+
+        glm::vec3 normal;
+        float depth = 0.f;
+        if (!Intersection::capsuleCapsule(a0, a1, radiusA, b0, b1, radiusB, normal, depth))
+            return hit;
+
+        hit.hit = true;
+        hit.normal = normal;
+        hit.penetration = depth;
+        return hit;
+    }
+
     if ((a.colliderShape == ColliderShape::CAPSULE &&
          b.colliderShape == ColliderShape::MESH) ||
         (b.colliderShape == ColliderShape::CAPSULE &&
