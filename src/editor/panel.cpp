@@ -7,6 +7,7 @@
 #include "engine/input.h"
 #include "engine/ui.h"
 #include "engine/utils/geometry.h"
+#include "engine/intersection.h"
 
 void EditorPanel::build(
         UI& ui,
@@ -150,7 +151,7 @@ PanelDrag EditorPanel::hitTest(glm::vec2 mouse) const {
     const float h = rect_.w;
     const float hs = kResizeHandle;
 
-    if (!pointInRect(mouse, {x - hs, y - hs}, {w + hs * 2.f, h + hs * 2.f}))
+    if (!Intersection::pointRect(mouse, {x - hs, y - hs}, {w + hs * 2.f, h + hs * 2.f}))
         return PanelDrag::None;
 
     const bool left   = mouse.x <= x + hs;
@@ -170,7 +171,7 @@ PanelDrag EditorPanel::hitTest(glm::vec2 mouse) const {
     // Title-bar move takes priority over pure top-edge resize so dragging the
     // title does not look like a relocate-via-resize.
     const float titleBottom = y + h - kTitleBarH;
-    if (pointInRect(mouse, {x + hs, titleBottom}, {w - hs * 2.f, kTitleBarH}))
+    if (Intersection::pointRect(mouse, {x + hs, titleBottom}, {w - hs * 2.f, kTitleBarH}))
         return PanelDrag::Move;
 
     if (top)

@@ -37,9 +37,4 @@ private:
     void subdivide(uint32_t nodeIdx);
 
     void _intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world);
-    static bool intersectAABB(
-        const Ray& ray,
-        const glm::vec3& bmin,
-        const glm::vec3& bmax,
-        const glm::mat4& world);
 };

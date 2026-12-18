@@ -1,20 +1,16 @@
-#include "editor/editor_camera.h"
-
 #include <algorithm>
 #include <cmath>
-
 #include <glm/gtc/matrix_transform.hpp>
 
-#include "engine/asset_manager/model.h"
-#include "engine/utils/geometry.h"
+#include "engine/intersection.h"
+#include "editor/editor_camera.h"
+
 
 namespace {
 
 constexpr float kOrbitSensitivity = 0.005f;
 constexpr float kPanScale = 0.002f;
 constexpr float kOrbitEpsilon = 1e-4f;
-constexpr float kMinPitch = -1.55f;
-constexpr float kMaxPitch = 1.55f;
 constexpr float kDollyStep = 0.15f;
 constexpr float kFineControlScale = 0.15f;
 constexpr float kPivotFollowEpsilon = 1e-4f;
@@ -193,5 +189,5 @@ void EditorCamera::syncOrbitStateFromCamera() {
 bool EditorCamera::mouseInViewport(glm::vec2 mouse, const glm::vec4& vp) {
     if (vp.z <= 1.f || vp.w <= 1.f)
         return false;
-    return pointInRect(mouse, {vp.x, vp.y}, {vp.z, vp.w});
+    return Intersection::pointRect(mouse, {vp.x, vp.y}, {vp.z, vp.w});
 }

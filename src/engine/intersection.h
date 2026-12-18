@@ -1,0 +1,46 @@
+#pragma once
+
+#include <glm/glm.hpp>
+#include <optional>
+
+#include "engine/defines.h"
+#include "engine/raycasting.h"
+
+namespace Intersection {
+    // Ray
+    bool rayAABB(
+        const Ray& ray,
+        const glm::vec3& bmin,
+        const glm::vec3& bmax);
+
+    bool raySphere(
+        const Ray& ray,
+        const glm::vec3& sphereCenter,
+        float radius,
+        float& intersectionDistance);
+
+    bool rayPlane(
+        const Ray& ray,
+        const glm::vec3& planePoint,
+        const glm::vec3& planeNormal,
+        glm::vec3& outHit);
+
+    // Closest distance between a ray and a finite segment [a, b].
+    // outRayT is the ray parameter of the closest point (must be >= 0).
+    bool raySegmentDist(
+        const Ray& ray,
+        const glm::vec3& a,
+        const glm::vec3& b,
+        float& outDistance,
+        float& outRayT);
+
+    std::optional<TriangleHit> rayTriangle(
+        const Ray& ray,
+        const Triangle& triangle);
+
+    // Point
+    bool pointRect(
+            const glm::vec2& point,
+            const glm::vec2& rectPos,
+            const glm::vec2& rectSize);
+};

@@ -1,10 +1,8 @@
 #pragma once
 
 #include <cfloat>
-#include <optional>
 #include <glm/glm.hpp>
 
-#include "engine/defines.h"
 #include "engine/entity.h"
 
 struct triangle3 {
@@ -41,29 +39,4 @@ public:
         const Ray& ray,
         RaycastHit& bestHit,
         RaycastPending& pending);
-
-    static bool testSphereIntersection(
-        const Ray& ray,
-        const glm::vec3& sphereCenter,
-        float radius,
-        float& intersectionDistance);
-
-    static bool testPlaneIntersection(
-        const Ray& ray,
-        const glm::vec3& planePoint,
-        const glm::vec3& planeNormal,
-        glm::vec3& outHit);
-
-    // Closest distance between a ray and a finite segment [a, b].
-    // outRayT is the ray parameter of the closest point (must be >= 0).
-    static bool testRaySegmentDistance(
-        const Ray& ray,
-        const glm::vec3& a,
-        const glm::vec3& b,
-        float& outDistance,
-        float& outRayT);
-
-    static std::optional<TriangleHit> testTriangleIntersection(
-        const Ray& ray,
-        const Triangle& triangle);
 };

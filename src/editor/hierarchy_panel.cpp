@@ -1,18 +1,17 @@
-#include "editor/hierarchy_panel.h"
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <string>
 
+#include "editor/hierarchy_panel.h"
 #include "editor/panel.h"
 #include "engine/asset_manager/widgets.h"
 #include "engine/engine.h"
 #include "engine/input.h"
 #include "engine/ui.h"
 #include "engine/ui/style.h"
-#include "engine/utils/geometry.h"
 #include "engine/scene.h"
-
-#include <algorithm>
-#include <cmath>
-#include <functional>
-#include <string>
+#include "engine/intersection.h"
 
 namespace {
 
@@ -347,7 +346,7 @@ HierarchyPanel::DropTarget HierarchyPanel::hitTestDrop(
         const glm::vec2 size = rowEl.transform.size;
         if (size.y <= 0.f)
             continue;
-        if (!pointInRect(mouse, pos, size))
+        if (!Intersection::pointRect(mouse, pos, size))
             continue;
 
         const float localY = mouse.y - pos.y;
@@ -444,7 +443,7 @@ void HierarchyPanel::updateDrag(Scene& scene) {
             if (!ui_->get(row.rootId).visible)
                 continue;
             const UIElement& labelEl = ui_->get(row.labelId);
-            if (pointInRect(mouse, labelEl.transform.position, labelEl.transform.size)) {
+            if (Intersection::pointRect(mouse, labelEl.transform.position, labelEl.transform.size)) {
                 dragCandidateId_ = row.objectId;
                 dragStartMouse_ = mouse;
                 break;
@@ -471,7 +470,7 @@ void HierarchyPanel::updateDrag(Scene& scene) {
         if (draggingId_ != Entity::invalid()) {
             releasedDragId_ = draggingId_;
             const UIElement& content = ui_->get(contentId_);
-            const bool overHierarchy = pointInRect(
+            const bool overHierarchy = Intersection::pointRect(
                 mouse, content.transform.position, content.transform.size);
             if (overHierarchy && activeDrop_.valid)
                 applyDrop(scene, draggingId_, activeDrop_);

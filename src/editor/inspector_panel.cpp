@@ -14,7 +14,7 @@
 #include "engine/scene.h"
 #include "engine/ui.h"
 #include "engine/ui/style.h"
-#include "engine/utils/geometry.h"
+#include "engine/intersection.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/euler_angles.hpp>
@@ -1013,7 +1013,7 @@ void BehaviourListView::syncFieldRow(
             return;
 
         const glm::vec2 mouse = ENGINE().input.mousePosition();
-        const bool hovered = pointInRect(
+        const bool hovered = Intersection::pointRect(
             mouse, controlEl.transform.position, controlEl.transform.size);
         bool dropValid = false;
         if (draggingId != Entity::invalid() && scene.isValid(draggingId))

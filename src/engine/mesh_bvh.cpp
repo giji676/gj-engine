@@ -1,6 +1,7 @@
 #include "engine/mesh_bvh.h"
 #include "engine/profilers/profile_scope.h"
 #include "engine/raycasting.h"
+#include "engine/intersection.h"
 #include "asset_manager/model.h"
 #include <algorithm>
 
@@ -132,7 +133,7 @@ void MeshBVH::intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world) {
 
 void MeshBVH::_intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world) {
     const MeshBVHNode& node = nodes[nodeIdx];
-    if (!intersectAABB(ray, node.aabbMin, node.aabbMax, world))
+    if (!Intersection::rayAABB(ray, node.aabbMin, node.aabbMax))
         return;
 
     // ENGINE().debugRenderer.aabb(
@@ -147,7 +148,7 @@ void MeshBVH::_intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world) 
         for (uint32_t i = 0; i < node.primCount; i++) {
             const Triangle& tri = triangles[node.firstPrim + i];
 
-            auto hit = Raycasting::testTriangleIntersection(ray, tri);
+            auto hit = Intersection::rayTriangle(ray, tri);
   
             if (hit && hit->t < ray.t)
                 ray.t = hit->t;
@@ -157,25 +158,4 @@ void MeshBVH::_intersectBVH(Ray& ray, uint32_t nodeIdx, const glm::mat4& world) 
 
     _intersectBVH(ray, node.leftChild, world);
     _intersectBVH(ray, node.rightChild, world);
-}
-
-bool MeshBVH::intersectAABB(
-        const Ray& ray,
-        const glm::vec3& bmin,
-        const glm::vec3& bmax,
-        const glm::mat4& world)
-{
-    PROFILE_SCOPE("MeshBVH::intersectAABB");
-    glm::vec3 invD = 1.0f / ray.direction;
-
-    glm::vec3 t0 = (bmin - ray.origin) * invD;
-    glm::vec3 t1 = (bmax - ray.origin) * invD;
-
-    glm::vec3 tmin3 = glm::min(t0, t1);
-    glm::vec3 tmax3 = glm::max(t0, t1);
-
-    float tmin = glm::max(glm::max(tmin3.x, tmin3.y), tmin3.z);
-    float tmax = glm::min(glm::min(tmax3.x, tmax3.y), tmax3.z);
-
-    return (tmax >= glm::max(tmin, 0.0f)) && (tmin <= ray.t);
 }

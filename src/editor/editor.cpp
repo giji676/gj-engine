@@ -1,12 +1,10 @@
-#include "editor/editor.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
-
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/euler_angles.hpp>
 
+#include "editor/editor.h"
 #include "engine/asset_manager/widgets.h"
 #include "engine/camera.h"
 #include "engine/engine.h"
@@ -15,6 +13,7 @@
 #include "engine/ui.h"
 #include "engine/utils/geometry.h"
 #include "engine/scene.h"
+#include "engine/intersection.h"
 
 namespace {
 
@@ -207,7 +206,7 @@ float pickRing(
 {
     const glm::vec3 normal = glm::normalize(glm::cross(u, v));
     glm::vec3 hit;
-    if (!Raycasting::testPlaneIntersection(ray, origin, normal, hit))
+    if (!Intersection::rayPlane(ray, origin, normal, hit))
         return FLT_MAX;
 
     const float radial = glm::length(hit - origin);
@@ -776,7 +775,7 @@ ViewportDrag Editor::hitTestViewport(glm::vec2 mouse, glm::vec4 r) {
     const float h = r.w;
     const float hs = kResizeHandle;
 
-    if (!pointInRect(
+    if (!Intersection::pointRect(
             mouse,
             {x - hs, y - hs},
             {w + hs * 2.f, h + hs * 2.f}))
@@ -899,7 +898,7 @@ bool Editor::makeViewportRay(glm::vec2 mouse, Ray& outRay) const {
     const glm::vec4 vp = gameViewportRect();
     if (vp.z <= 1.f || vp.w <= 1.f)
         return false;
-    if (!pointInRect(mouse, {vp.x, vp.y}, {vp.z, vp.w}))
+    if (!Intersection::pointRect(mouse, {vp.x, vp.y}, {vp.z, vp.w}))
         return false;
 
     const Camera* viewCam = isEditing()
@@ -1043,7 +1042,7 @@ GizmoHandle Editor::pickGizmoHandle(
             const glm::vec3 tip = origin + axis * size;
             float dist = 0.f;
             float rayT = 0.f;
-            if (!Raycasting::testRaySegmentDistance(ray, origin, tip, dist, rayT))
+            if (!Intersection::raySegmentDist(ray, origin, tip, dist, rayT))
                 continue;
             if (dist > pickRadius)
                 continue;
@@ -1056,7 +1055,7 @@ GizmoHandle Editor::pickGizmoHandle(
         }
 
         float centerT = FLT_MAX;
-        if (Raycasting::testSphereIntersection(
+        if (Intersection::raySphere(
                 ray, origin, size * kGizmoCenterScaleRadius, centerT) &&
             centerT < bestAxisT) {
             return GizmoHandle::Center;
@@ -1082,7 +1081,7 @@ GizmoHandle Editor::pickGizmoHandle(
         const glm::vec3 normal = gizmoPlaneNormal(handle, axes);
 
         glm::vec3 hit;
-        if (!Raycasting::testPlaneIntersection(ray, origin, normal, hit))
+        if (!Intersection::rayPlane(ray, origin, normal, hit))
             continue;
 
         const glm::vec3 rel = hit - origin;
@@ -1115,7 +1114,7 @@ GizmoHandle Editor::pickGizmoHandle(
         const glm::vec3 tip = origin + axis * size;
         float dist = 0.f;
         float rayT = 0.f;
-        if (!Raycasting::testRaySegmentDistance(ray, origin, tip, dist, rayT))
+        if (!Intersection::raySegmentDist(ray, origin, tip, dist, rayT))
             continue;
         if (dist > pickRadius)
             continue;
@@ -1181,7 +1180,7 @@ bool Editor::beginGizmoDrag(
         return false;
     }
 
-    objectDragging_ = Raycasting::testPlaneIntersection(
+    objectDragging_ = Intersection::rayPlane(
         ray, dragPlanePoint_, dragPlaneNormal_, dragLastHit_);
     if (!objectDragging_) {
         clearGizmoDrag();
@@ -1296,7 +1295,7 @@ void Editor::updateSceneInteraction() {
 
     const glm::vec2 mouse = input.mousePosition();
     const glm::vec4 vp = gameViewportRect();
-    const bool mouseInViewport = pointInRect(mouse, {vp.x, vp.y}, {vp.z, vp.w});
+    const bool mouseInViewport = Intersection::pointRect(mouse, {vp.x, vp.y}, {vp.z, vp.w});
 
     const Entity selectedId = hierarchyView_.selectedId();
     const bool hasSelection =
@@ -1370,7 +1369,7 @@ void Editor::updateSceneInteraction() {
             return;
 
         glm::vec3 hitPoint;
-        if (!Raycasting::testPlaneIntersection(
+        if (!Intersection::rayPlane(
                 ray, dragPlanePoint_, dragPlaneNormal_, hitPoint))
             return;
 

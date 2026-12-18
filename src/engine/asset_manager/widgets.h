@@ -1,13 +1,14 @@
+#include <functional>
+#include <algorithm>
+#include <string>
+#include <vector>
+
 #include "engine/asset_manager/font.h"
 #include "engine/asset_manager/ui_element.h"
 #include "ui_widget.h"
 #include "engine/engine.h"
 #include "engine/ui/style.h"
-#include "engine/utils/geometry.h"
-#include <functional>
-#include <algorithm>
-#include <string>
-#include <vector>
+#include "engine/intersection.h"
 
 namespace {
 glm::vec2 textInnerSize(glm::vec2 rectSize, glm::vec2 padding) {
@@ -189,7 +190,7 @@ public:
             return;
         }
 
-        hovered = pointInRect(pos, e.transform.position, e.transform.size);
+        hovered = Intersection::pointRect(pos, e.transform.position, e.transform.size);
 
         Input& input = ENGINE().input;
         if (hovered && input.pressed(MouseAction::Left))
@@ -303,7 +304,7 @@ public:
             return;
         }
 
-        hovered = pointInRect(pos, e.transform.position, e.transform.size);
+        hovered = Intersection::pointRect(pos, e.transform.position, e.transform.size);
 
         Input& input = ENGINE().input;
         if (hovered && input.pressed(MouseAction::Left))
@@ -439,7 +440,7 @@ public:
     void updateInput(const UIElement& e, const glm::vec2& pos) override {
         if (disabled) { hovered = false; return; }
 
-        hovered = pointInRect(pos, e.transform.position, e.transform.size);
+        hovered = Intersection::pointRect(pos, e.transform.position, e.transform.size);
 
         if (hovered && ENGINE().input.pressed(MouseAction::Left)) {
             if (!focused && e.owner)
@@ -692,7 +693,7 @@ public:
             glm::vec2 itemPos = itemPosition(e, static_cast<int>(i));
             glm::vec2 itemSize = measureItem(static_cast<int>(i), e.transform.fontSize);
 
-            hovered[i] = pointInRect(pos, itemPos, itemSize);
+            hovered[i] = Intersection::pointRect(pos, itemPos, itemSize);
             if (!hovered[i]) {
                 if (!input.down(MouseAction::Left))
                     pressed[i] = false;
