@@ -192,4 +192,26 @@ bool sphereSphere(
     return glm::length(center1 - center2) <= (radius1 + radius2);
 }
 
+bool sphereCapsule(
+        const glm::vec3& sphereCenter,
+        float sphereRadius,
+        const glm::vec3& capsuleCenter,
+        float capsuleRadius,
+        float height)
+{
+    const float halfSegment = glm::max(0.f, 0.5f * height - capsuleRadius);
+    const glm::vec3 a = capsuleCenter - glm::vec3(0.f, halfSegment, 0.f);
+    const glm::vec3 b = capsuleCenter + glm::vec3(0.f, halfSegment, 0.f);
+
+    const glm::vec3 ab = b - a;
+    const float abLen2 = glm::dot(ab, ab);
+    float t = 0.f;
+    if (abLen2 > 0.f)
+        t = glm::clamp(glm::dot(sphereCenter - a, ab) / abLen2, 0.f, 1.f);
+
+    const glm::vec3 closest = a + ab * t;
+    const float reach = sphereRadius + capsuleRadius;
+    return glm::dot(sphereCenter - closest, sphereCenter - closest) <= reach * reach;
+}
+
 }

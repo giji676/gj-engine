@@ -62,4 +62,12 @@ namespace Intersection {
         float radius1,
         const glm::vec3& center2,
         float radius2);
+
+    // Y-aligned capsule. height is the total height, including both caps.
+    bool sphereCapsule(
+        const glm::vec3& sphereCenter,
+        float sphereRadius,
+        const glm::vec3& capsuleCenter,
+        float capsuleRadius,
+        float height);
 };

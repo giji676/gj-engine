@@ -135,10 +135,12 @@ void Game::setupPlayer() {
     ib.addScript<PlayerController>(&this->world);
     ib.addComponent<Camera>();
     engine.activeCameraEntity = e;
+
     const Bounds& bounds = o.model->getBounds();
     Collider& collider = scene.add<Collider>(e);
-    collider.colliderShape = ColliderShape::SPHERE;
-    collider.sphereRadius = 0.5f * glm::length(bounds.size);
+    collider.colliderShape = ColliderShape::CAPSULE;
+    collider.capsuleRadius = 0.5f * glm::length(bounds.size);
+    collider.capsuleHeight = glm::length(bounds.size);
     collider.center = bounds.center;
 }
 
