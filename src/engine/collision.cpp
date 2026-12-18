@@ -1,11 +1,28 @@
 #include "collision.h"
 #include "engine/intersection.h"
 
+namespace {
+
+float worldSphereRadius(float radius, const glm::mat4& world) {
+    const glm::vec3 scale(
+        glm::length(glm::vec3(world[0])),
+        glm::length(glm::vec3(world[1])),
+        glm::length(glm::vec3(world[2])));
+    return radius * glm::max(scale.x, glm::max(scale.y, scale.z));
+}
+
+}
+
 bool Collision::objectObjectCollision(
-        const Object& obj1, const glm::mat4& world1,
-        const Object& obj2, const glm::mat4& world2) {
-    glm::vec3 min1, max1, min2, max2;
-    transformAABB(obj1.model->getBounds(), world1, min1, max1);
-    transformAABB(obj2.model->getBounds(), world2, min2, max2);
-    return Intersection::aabbAABB(min1, max1, min2, max2);
+        const Collider& a, const glm::mat4& worldA,
+        const Collider& b, const glm::mat4& worldB) {
+    if (a.colliderShape != ColliderShape::SPHERE ||
+        b.colliderShape != ColliderShape::SPHERE)
+        return false;
+
+    return Intersection::sphereSphere(
+        glm::vec3(worldA * glm::vec4(a.center, 1.f)),
+        worldSphereRadius(a.sphereRadius, worldA),
+        glm::vec3(worldB * glm::vec4(b.center, 1.f)),
+        worldSphereRadius(b.sphereRadius, worldB));
 }

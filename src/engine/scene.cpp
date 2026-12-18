@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "engine/systems/behaviours_system.h"
+#include "engine/systems/collision_system.h"
 #include "engine/systems/render_system.h"
 #include "engine/systems/transform_system.h"
 
@@ -129,6 +130,10 @@ void Scene::update(float dt, bool runBehaviours) {
 
     TransformSystem ts;
     ts.update(*this);
+
+    CollisionSystem collisions;
+    if (runBehaviours)
+        collisions.update(*this);
 
     if (runBehaviours)
         behaviours.lateUpdate(*this);

@@ -56,4 +56,10 @@ namespace Intersection {
         const glm::vec3& bmax1,
         const glm::vec3& bmin2,
         const glm::vec3& bmax2);
+
+    bool sphereSphere(
+        const glm::vec3& center1,
+        float radius1,
+        const glm::vec3& center2,
+        float radius2);
 };

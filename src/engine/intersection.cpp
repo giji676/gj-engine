@@ -183,4 +183,13 @@ bool aabbAABB(
            (bmin1.z <= bmax2.z && bmax1.z >= bmin2.z);
 }
 
+bool sphereSphere(
+        const glm::vec3& center1,
+        float radius1,
+        const glm::vec3& center2,
+        float radius2)
+{
+    return glm::length(center1 - center2) <= (radius1 + radius2);
+}
+
 }

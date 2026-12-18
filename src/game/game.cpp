@@ -4,6 +4,7 @@
 #include "game/game.h"
 #include "engine/profilers/profile_scope.h"
 #include "engine/scene.h"
+#include "engine/systems/collision_system.h"
 #include "game/perlin.h"
 #include "game/scripts/player_controller.h"
 #include "game/scripts/spin_system.h"
@@ -51,6 +52,12 @@ void Game::init() {
         o.model = &engine.assets.getModel("backpack");
         o.name = "ECS ENTITY";
         scene.addTag(e, scene.tagRegistry.intern("spin"));
+
+        const Bounds& bounds = o.model->getBounds();
+        Collider& collider = scene.add<Collider>(e);
+        collider.colliderShape = ColliderShape::SPHERE;
+        collider.sphereRadius = 0.5f * glm::length(bounds.size);
+        collider.center = bounds.center;
     }
 
     Shader& texturedMatShader = engine.assets.getShader("textured_mat");
@@ -119,7 +126,8 @@ void Game::setupPlayer() {
     Entity e = scene.create();
     scene.add<Object>(e).name = "Player";
     scene.addTag(e, scene.tagRegistry.intern("player"));
-    scene.add<Object>(e).model = &engine.assets.getModel("backpack");
+    Object& o = scene.add<Object>(e);
+    o.model = &engine.assets.getModel("backpack");
     Transform& transform = engine.scene.get<Transform>(e);
     transform.scale = {0.1f, 0.1f, 0.1f};
     Behaviours& ib = scene.add<Behaviours>(e);
@@ -127,6 +135,11 @@ void Game::setupPlayer() {
     ib.addScript<PlayerController>(&this->world);
     ib.addComponent<Camera>();
     engine.activeCameraEntity = e;
+    const Bounds& bounds = o.model->getBounds();
+    Collider& collider = scene.add<Collider>(e);
+    collider.colliderShape = ColliderShape::SPHERE;
+    collider.sphereRadius = 0.5f * glm::length(bounds.size);
+    collider.center = bounds.center;
 }
 
 Terrain generateTerrain(int width, int height, float scale, float heightScale) {

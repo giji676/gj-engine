@@ -140,6 +140,23 @@ struct Behaviours {
     }
 };
 
+enum ColliderShape {
+    SPHERE,
+    BOX,
+    CAPSULE,
+    MESH
+};
+
+struct Collider {
+    ColliderShape colliderShape;
+    // const Object& object;
+    float sphereRadius;
+    float capsuleRadius;
+    float capsuleHeight;
+    glm::vec3 boxHalfExtents;
+    glm::vec3 center;
+};
+
 class Scene {
 public:
     std::vector<EntitySlot> slots;
@@ -195,6 +212,7 @@ private:
     ComponentPool<Hierarchy> hierarchies_;
     ComponentPool<Tag> tags_;
     ComponentPool<Behaviours> behaviours_;
+    ComponentPool<Collider> colliders_;
 
     ComponentRegistry dynamicComponents_;
     std::vector<std::unique_ptr<ISystem>> systems_;
@@ -230,6 +248,7 @@ SCENE_REGISTER_COMPONENT(Object, objects_, (1ull << 1))
 SCENE_REGISTER_COMPONENT(Hierarchy, hierarchies_, (1ull << 2))
 SCENE_REGISTER_COMPONENT(Tag, tags_, (1ull << 3))
 SCENE_REGISTER_COMPONENT(Behaviours, behaviours_, (1ull << 4))
+SCENE_REGISTER_COMPONENT(Collider, colliders_, (1ull << 5))
 
 template <typename T>
 uint64_t Scene::maskFor() const {
