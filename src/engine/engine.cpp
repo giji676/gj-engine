@@ -195,6 +195,7 @@ void Engine::beginFrame() {
 void Engine::endFrame() {
     PROFILE_SCOPE("Engine::endFrame");
     SDL_GL_SwapWindow(app.window);
+    frameCount_++;
 }
 
 void Engine::getInput(SDL_Event &event) {

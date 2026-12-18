@@ -51,6 +51,7 @@ public:
 
     bool isPaused() const { return paused; }
     void setPaused(bool value);
+    uint64_t frameCount() const { return frameCount_; }
 
     void init(Game* g);
     void run();
@@ -65,6 +66,7 @@ private:
 
     float fpsTimer = 0.0f;
     int fpsFrames = 0;
+    uint64_t frameCount_ = 0;
 
     std::vector<RenderCommand> renderCommands;
 

@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <iostream>
 #include "profiler.h"
+#include "engine/engine.h"
 
 thread_local std::unordered_map< const Profiler*,
     std::shared_ptr<Profiler::ThreadSamples>> Profiler::localBuffers_;
@@ -97,7 +98,8 @@ void Profiler::endFrame() {
                 sample.elapsedMs * alpha;
     }
 
-    // print();
+    if (Engine::instance().frameCount() % 12 == 0)
+        print();
 }
 
 void Profiler::print() {
